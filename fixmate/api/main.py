@@ -12,7 +12,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+import hmac
+import os
+
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from fixmate import __version__
@@ -77,6 +80,27 @@ def create_app(service: FixMateService | None = None) -> FastAPI:
     @app.get("/api/repos/{name}/qualify")
     def qualify(name: str) -> dict[str, Any]:
         return svc().qualify_repo(name)
+
+    # Indexing spends SIE credits, so it is an ADMIN action: it needs the token configured in the
+    # server's FIXMATE_ADMIN_TOKEN environment variable, sent as the X-Admin-Token header. If no
+    # token is configured the endpoint is disabled. It only ever indexes a registered repository.
+    def _require_admin(token: str | None) -> None:
+        expected = os.environ.get("FIXMATE_ADMIN_TOKEN", "")
+        if not expected:
+            raise HTTPException(status_code=503, detail="indexing via the API is disabled: set FIXMATE_ADMIN_TOKEN on the server")
+        if not token or not hmac.compare_digest(token.encode(), expected.encode()):
+            raise HTTPException(status_code=401, detail="missing or invalid X-Admin-Token")
+
+    @app.post("/api/repos/{name}/index", status_code=202)
+    def index_repo(name: str, force: bool = False, x_admin_token: str | None = Header(default=None)) -> dict[str, Any]:
+        _require_admin(x_admin_token)
+        if svc().settings.sie.api_key is None:
+            raise HTTPException(status_code=503, detail="SIE_API_KEY is not configured on the server; indexing needs SIE")
+        return svc().start_index(name, force=force)
+
+    @app.get("/api/repos/{name}/index")
+    def index_status(name: str) -> dict[str, Any]:
+        return svc().index_status(name)
 
     # retrieval, diagnosis and patch proposal (read-only; nothing is written)
     @app.post("/api/retrieve")

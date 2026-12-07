@@ -173,6 +173,36 @@ def test_tests_are_refused_for_untrusted_repositories(api):
     assert response.status_code == 400 and "trusted_repos" in response.json()["detail"]
 
 
+def test_index_endpoint_requires_a_configured_admin_token(api, monkeypatch):
+    client, *_ = api
+    monkeypatch.delenv("FIXMATE_ADMIN_TOKEN", raising=False)
+    assert client.post("/api/repos/tiny/index").status_code == 503  # disabled when no token is configured
+    monkeypatch.setenv("FIXMATE_ADMIN_TOKEN", "correct-admin-token-123")
+    assert client.post("/api/repos/tiny/index").status_code == 401
+    assert client.post("/api/repos/tiny/index", headers={"X-Admin-Token": "wrong"}).status_code == 401
+    assert client.post("/api/repos/../etc/index", headers={"X-Admin-Token": "correct-admin-token-123"}).status_code in (400, 404)
+
+
+def test_index_endpoint_builds_the_index_with_the_existing_indexer_then_retrieval_works(api, monkeypatch):
+    client, settings, repo = api
+    monkeypatch.setenv("FIXMATE_ADMIN_TOKEN", "correct-admin-token-123")
+    shutil.rmtree(settings.indexes_dir / "tiny")  # start from "registered but not indexed"
+    missing = client.post("/api/retrieve", json={"repo": "tiny", "failure_text": FAILURE_TEXT, "arm": "rerank"})
+    assert missing.status_code == 404 and "no index" in missing.json()["detail"]
+    assert client.get("/api/repos/tiny/index").json()["indexed_at_head"] is False
+
+    started = client.post("/api/repos/tiny/index", headers={"X-Admin-Token": "correct-admin-token-123"})
+    assert started.status_code == 202
+    deadline = time.monotonic() + 60
+    while (status := client.get("/api/repos/tiny/index").json())["status"] in ("queued", "running") and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert status["status"] == "done" and status["indexed_at_head"] is True and status["chunks"] > 0, status
+    assert "correct-admin-token-123" not in json.dumps(status)  # the admin token is never echoed back
+
+    hits = client.post("/api/retrieve", json={"repo": "tiny", "failure_text": FAILURE_TEXT, "arm": "rerank"}).json()["hits"]
+    assert hits and any(h["chunk_id"] == "pkg/util.py::clamp" for h in hits)
+
+
 def test_cases_and_benchmarks_endpoints(api):
     client, settings, _ = api
     assert client.get("/api/benchmarks").json() == []

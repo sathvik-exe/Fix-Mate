@@ -57,6 +57,48 @@ class FixMateService:
         self._poll = approval_poll_s
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fixmate-run")
         self._active: dict[str, str] = {}  # run_id -> "queued" | "running"
+        self._index_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fixmate-index")
+        self._index_jobs: dict[str, dict[str, Any]] = {}  # repo -> job status
+
+    # --------------------------------------------------------------- indexing
+
+    def start_index(self, name: str, *, force: bool = False) -> dict[str, Any]:
+        """Build the SIE code index of a registered repository's current HEAD, in the background.
+
+        Reuses ``fixmate.repo.indexer.build_index`` unchanged; the index is written to
+        ``data/indexes/<repo>/<commit12>/`` exactly as the CLI does, so Diagnose finds it.
+        """
+        root = self._repo_root(name)
+        with self._lock:
+            job = self._index_jobs.get(name)
+            if job and job["status"] in ("queued", "running"):
+                return dict(job)
+            job = {"repo": name, "status": "queued", "head": git_head(root), "progress": [], "error": None}
+            self._index_jobs[name] = job
+        self._index_executor.submit(self._run_index, name, root, force)
+        return dict(job)
+
+    def _run_index(self, name: str, root: Path, force: bool) -> None:
+        from fixmate.repo.indexer import build_index  # the existing implementation
+
+        job = self._index_jobs[name]
+        job["status"] = "running"
+        try:
+            service = self.sie()
+            index, path = build_index(name, root, self.settings, service,
+                                      progress=lambda m: job["progress"].append(m), force=force)
+            job.update(status="done", chunks=len(index.chunks), commit=index.commit,
+                       credits_spent=index.meta.get("credits_spent"), path=str(path))
+        except Exception as exc:  # noqa: BLE001 - reported to the caller, never raised in the worker
+            job.update(status="failed", error=self.settings.redactor()(f"{type(exc).__name__}: {exc}"))
+
+    def index_status(self, name: str) -> dict[str, Any]:
+        root = self._repo_root(name)
+        head = git_head(root) or ""
+        job = dict(self._index_jobs.get(name) or {"repo": name, "status": "none"})
+        job["head"] = head
+        job["indexed_at_head"] = CodeIndex.exists(index_dir(self.settings.indexes_dir, name, head)) if head else False
+        return job
 
     # ------------------------------------------------------------------ plumbing
 
@@ -68,6 +110,7 @@ class FixMateService:
 
     def shutdown(self) -> None:
         self._executor.shutdown(wait=False, cancel_futures=True)
+        self._index_executor.shutdown(wait=False, cancel_futures=True)
 
     def _repo_root(self, name: str) -> Path:
         root = self.settings.repos_dir / validate_repo_name(name)
