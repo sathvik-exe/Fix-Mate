@@ -1,0 +1,109 @@
+{
+  "id": "networkx-1828adac86",
+  "repo": "networkx",
+  "fix_commit": "1828adac8622f7ce43829d164cadf12136f37a0a",
+  "parent_commit": "a2557af7fe8a9a8a3a5a9b4913845d49e55f1b02",
+  "date": "2025-03-20",
+  "subject": "Fixed the return type from an empty dict to an empty set (#7910)",
+  "source_files": [
+    "networkx/algorithms/connectivity/cuts.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/connectivity/tests/test_cuts.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/connectivity/tests/test_cuts.py::tests_minimum_st_node_cut"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/connectivity/cuts.py b/networkx/algorithms/connectivity/cuts.py\nindex da9ed275e..e7806e1e8 100644\n--- a/networkx/algorithms/connectivity/cuts.py\n+++ b/networkx/algorithms/connectivity/cuts.py\n@@ -207,6 +207,10 @@ def minimum_st_node_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):\n         Set of nodes that, if removed, would destroy all paths between\n         source and target in G.\n \n+        Returns an empty set if source and target are either in different\n+        components or are directly connected by an edge, as no node removal\n+        can destroy the path.\n+\n     Examples\n     --------\n     This function is not imported in the base NetworkX namespace, so you\n@@ -291,7 +295,7 @@ def minimum_st_node_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):\n     if mapping is None:\n         raise nx.NetworkXError(\"Invalid auxiliary digraph.\")\n     if G.has_edge(s, t) or G.has_edge(t, s):\n-        return {}\n+        return set()\n     kwargs = {\"flow_func\": flow_func, \"residual\": residual, \"auxiliary\": H}\n \n     # The edge cut in the auxiliary digraph corresponds to the node cut in the\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/connectivity/cuts.py",
+      "qualname": "minimum_st_node_cut",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n__________________________ tests_minimum_st_node_cut __________________________\nnetworkx\\algorithms\\connectivity\\tests\\test_cuts.py:292: in tests_minimum_st_node_cut\n    assert nodelist == set()\nE   assert {} == set()\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE     - set()\nE     + {}\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/connectivity/tests/test_cuts.py::tests_minimum_st_node_cut - assert {} == set()\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  - set()\n  + {}\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 8.43,
+      "counts": {
+        "passed": 20,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/connectivity/tests/test_cuts.py::tests_minimum_st_node_cut",
+          "outcome": "failed",
+          "message": "assert {} == set()\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  - set()\n  + {}"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/connectivity/tests/test_cuts.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1828adac86-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 8.46,
+      "counts": {
+        "passed": 21,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/connectivity/tests/test_cuts.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1828adac86-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.68,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/connectivity/tests/test_cuts.py::tests_minimum_st_node_cut",
+          "outcome": "failed",
+          "message": "assert {} == set()\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  - set()\n  + {}"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/connectivity/tests/test_cuts.py::tests_minimum_st_node_cut"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1828adac86-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:09:44",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

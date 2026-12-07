@@ -1,0 +1,155 @@
+{
+  "id": "networkx-6855cd5869",
+  "repo": "networkx",
+  "fix_commit": "6855cd586982cc2e4710b8eb87251ccf56674bf1",
+  "parent_commit": "5f9d15fb7e40d00f75908760725fb0c7dc1f50d4",
+  "date": "2026-11-12",
+  "subject": "Fix: weisfeiler_lehman_graph_hash drops directed edge-label prefixes causing hash collisions (#8946)",
+  "source_files": [
+    "networkx/algorithms/graph_hashing.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_graph_hashing.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None]",
+    "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-label]",
+    "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-None]",
+    "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-label]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/graph_hashing.py b/networkx/algorithms/graph_hashing.py\nindex d8f3086ba..070211366 100644\n--- a/networkx/algorithms/graph_hashing.py\n+++ b/networkx/algorithms/graph_hashing.py\n@@ -54,12 +54,12 @@ def _neighborhood_aggregate_directed(G, node, node_labels, edge_attr=None):\n     \"\"\"\n     successor_labels = []\n     for nbr in G.successors(node):\n-        prefix = \"s_\" + \"\" if edge_attr is None else str(G[node][nbr][edge_attr])\n+        prefix = \"s_\" + (\"\" if edge_attr is None else str(G[node][nbr][edge_attr]))\n         successor_labels.append(prefix + node_labels[nbr])\n \n     predecessor_labels = []\n     for nbr in G.predecessors(node):\n-        prefix = \"p_\" + \"\" if edge_attr is None else str(G[nbr][node][edge_attr])\n+        prefix = \"p_\" + (\"\" if edge_attr is None else str(G[nbr][node][edge_attr]))\n         predecessor_labels.append(prefix + node_labels[nbr])\n     return (\n         node_labels[node]\n@@ -82,8 +82,12 @@ def weisfeiler_lehman_graph_hash(\n         one extra iteration of WL occurred than indicated by `iterations`.\n         For undirected graphs without node or edge labels, the old\n         hashes can be obtained by increasing the iteration count by one.\n+        Additionally, in version 3.8, a bug was fixed where directed graphs with\n+        ``edge_attr`` silently dropped direction prefixes. Previously stored hashes\n+        for these graphs must be recomputed.\n         For more details, see `issue #7806\n-        <https://github.com/networkx/networkx/issues/7806>`_.\n+        <https://github.com/networkx/networkx/issues/7806>`_ and `issue #8945\n+        <https://github.com/networkx/networkx/issues/8945>`_.\n \n     The function iteratively aggregates and hashes neighborhoods of each node.\n     After each node's neighbors are hashed to obtain updated node labels,\n@@ -185,7 +189,8 @@ def weisfeiler_lehman_graph_hash(\n         _neighborhood_aggregate = _neighborhood_aggregate_directed\n         warnings.warn(\n             \"The hashes produced for directed graphs changed in version v3.5\"\n-            \" due to a bugfix to track in and out edges separately (see documentation).\",\n+            \" to track in and out edges separately, and in version 3.8 to include\"\n+            \" direction prefixes when edge_attr is used (see documentation).\",\n             UserWarning,\n             stacklevel=2,\n         )\n@@ -248,8 +253,12 @@ def weisfeiler_lehman_subgraph_hashes(\n         shifting the other calculated hashes one position to the right. To\n         obtain the same last subgraph hash, increase the number of iterations\n         by one.\n+        Additionally, in version 3.8, a bug was fixed where directed graphs with\n+        ``edge_attr`` silently dropped direction prefixes. Previously stored hashes\n+        for these graphs must be recomputed.\n         For more details, see `issue #7806\n-        <https://github.com/networkx/networkx/issues/7806>`_.\n+        <https://github.com/networkx/networkx/issues/7806>`_ and `issue #8945\n+        <https://github.com/networkx/networkx/issues/8945>`_.\n \n     Dictionary keys are nodes in `G`, and values are a list of hashes.\n     Each hash corresponds to a subgraph rooted at a given node u in `G`.\n@@ -384,7 +393,8 @@ def weisfeiler_lehman_subgraph_hashes(\n         _neighborhood_aggregate = _neighborhood_aggregate_directed\n         warnings.warn(\n             \"The hashes produced for directed graphs changed in v3.5\"\n-            \" due to a bugfix (see documentation).\",\n+            \" to track in and out edges separately, and in version 3.8 to include\"\n+            \" direction prefixes when edge_attr is used (see documentation).\",\n             UserWarning,\n             stacklevel=2,\n         )\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/graph_hashing.py",
+      "qualname": "_neighborhood_aggregate_directed",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/graph_hashing.py",
+      "qualname": "weisfeiler_lehman_graph_hash",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/graph_hashing.py",
+      "qualname": "weisfeiler_lehman_subgraph_hashes",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFFF                                                                     [100%]\n================================== FAILURES ===================================\n_______________ test_labelled_directed_star_direction[16-None] ________________\nnetworkx\\algorithms\\tests\\test_graph_hashing.py:886: in test_labelled_directed_star_direction\n    assert out_hash != in_hash\nE   AssertionError: assert 'd1641122285109f01881f6e512001393' != 'd1641122285109f01881f6e512001393'\n_______________ test_labelled_directed_star_direction[16-label] _______________\nnetworkx\\algorithms\\tests\\test_graph_hashing.py:886: in test_labelled_directed_star_direction\n    assert out_hash != in_hash\nE   AssertionError: assert '625e551838219adef5a474cd6c534955' != '625e551838219adef5a474cd6c534955'\n_______________ test_labelled_directed_star_direction[32-None] ________________\nnetworkx\\algorithms\\tests\\test_graph_hashing.py:886: in test_labelled_directed_star_direction\n    assert out_hash != in_hash\nE   AssertionError: assert '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845' != '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845'\n_______________ test_labelled_directed_star_direction[32-label] _______________\nnetworkx\\algorithms\\tests\\test_graph_hashing.py:886: in test_labelled_directed_star_direction\n    assert out_hash != in_hash\nE   AssertionError: assert '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0' != '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0'\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None] - AssertionError: assert 'd1641122285109f01881f6e512001393' != 'd1641122285109f01881f6e512001393'\nFAILED networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-label] - AssertionError: assert '625e551838219adef5a474cd6c534955' != '625e551838219adef5a474cd6c534955'\nFAILED networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-None] - AssertionError: assert '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845' != '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845'\nFAILED networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-label] - AssertionError: assert '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0' != '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0'\n4 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 13.73,
+      "counts": {
+        "passed": 30,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None]",
+          "outcome": "failed",
+          "message": "AssertionError: assert 'd1641122285109f01881f6e512001393' != 'd1641122285109f01881f6e512001393'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-label]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '625e551838219adef5a474cd6c534955' != '625e551838219adef5a474cd6c534955'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-None]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845' != '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-label]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0' != '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0'"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_graph_hashing.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6855cd5869-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 13.82,
+      "counts": {
+        "passed": 34,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_graph_hashing.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6855cd5869-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.54,
+      "counts": {
+        "passed": 0,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None]",
+          "outcome": "failed",
+          "message": "AssertionError: assert 'd1641122285109f01881f6e512001393' != 'd1641122285109f01881f6e512001393'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-label]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '625e551838219adef5a474cd6c534955' != '625e551838219adef5a474cd6c534955'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-None]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845' != '00a2a57eb5eb35f9f319d828f9a5e3a888100b4ec3cd830691a59de1e52ec845'"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-label]",
+          "outcome": "failed",
+          "message": "AssertionError: assert '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0' != '3e08940e60dae710936e6945504b75241f2fc10781ab4acbf9cf4ff270fa0bf0'"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None]",
+        "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-label]",
+        "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-None]",
+        "networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[32-label]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6855cd5869-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:53:00",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "networkx-5f9d15fb7e",
+  "repo": "networkx",
+  "fix_commit": "5f9d15fb7e40d00f75908760725fb0c7dc1f50d4",
+  "parent_commit": "c32b376b53229f2b2a2d06029c25a852737efdc2",
+  "date": "2026-11-11",
+  "subject": "BUG: preserve node degrees during double edge swaps with self-loops (#8993)",
+  "source_files": [
+    "networkx/algorithms/swap.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_swap.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[0]",
+    "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[3]",
+    "networkx/algorithms/tests/test_swap.py::test_double_edge_swap_self_loops_preserves_degrees"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/swap.py b/networkx/algorithms/swap.py\nindex cb3cc1c0e..c622a8033 100644\n--- a/networkx/algorithms/swap.py\n+++ b/networkx/algorithms/swap.py\n@@ -191,6 +191,7 @@ def double_edge_swap(G, nswap=1, max_tries=100, seed=None):\n         raise nx.NetworkXError(\"Graph has fewer than four nodes.\")\n     if len(G.edges) < 2:\n         raise nx.NetworkXError(\"Graph has fewer than 2 edges\")\n+    multigraph = G.is_multigraph()\n     # Instead of choosing uniformly at random from a generated edge list,\n     # this algorithm chooses nonuniformly from the set of nodes with\n     # probability weighted by degree.\n@@ -213,7 +214,8 @@ def double_edge_swap(G, nswap=1, max_tries=100, seed=None):\n         y = seed.choice(list(G[x]))\n         if v == y:\n             continue  # same target, skip\n-        if (x not in G[u]) and (y not in G[v]):  # don't create parallel edges\n+        # don't create parallel edges\n+        if (x not in G[u]) and (y not in G[v]) and (multigraph or u != v or x != y):\n             G.add_edge(u, x)\n             G.add_edge(v, y)\n             G.remove_edge(u, v)\n@@ -303,6 +305,7 @@ def connected_double_edge_swap(G, nswap=1, _window_threshold=3, seed=None):\n         raise nx.NetworkXError(\"Graph not connected\")\n     if len(G) < 4:\n         raise nx.NetworkXError(\"Graph has fewer than four nodes.\")\n+    multi = G.is_multigraph()\n     n = 0\n     swapcount = 0\n     deg = G.degree()\n@@ -336,7 +339,8 @@ def connected_double_edge_swap(G, nswap=1, _window_threshold=3, seed=None):\n                 # If the target nodes are the same, skip this pair.\n                 if v == y:\n                     continue\n-                if x not in G[u] and y not in G[v]:\n+                # don't create parallel edges\n+                if (x not in G[u]) and (y not in G[v]) and (multi or u != v or x != y):\n                     G.remove_edge(u, v)\n                     G.remove_edge(x, y)\n                     G.add_edge(u, x)\n@@ -380,7 +384,8 @@ def connected_double_edge_swap(G, nswap=1, _window_threshold=3, seed=None):\n                 # If the target nodes are the same, skip this pair.\n                 if v == y:\n                     continue\n-                if x not in G[u] and y not in G[v]:\n+                # don't create parallel edges\n+                if (x not in G[u]) and (y not in G[v]) and (multi or u != v or x != y):\n                     G.remove_edge(u, v)\n                     G.remove_edge(x, y)\n                     G.add_edge(u, x)\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/swap.py",
+      "qualname": "connected_double_edge_swap",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/swap.py",
+      "qualname": "double_edge_swap",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFF                                                                      [100%]\n================================== FAILURES ===================================\n_______ test_connected_double_edge_swap_self_loops_preserves_degrees[0] _______\nnetworkx\\algorithms\\tests\\test_swap.py:197: in test_connected_double_edge_swap_self_loops_preserves_degrees\n    assert dict(G.degree()) == orig_degrees\nE   assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\nE     \nE     Omitting 2 identical items, use -vv to show\nE     Differing items:\nE     {0: 2} != {0: 3}\nE     {3: 2} != {3: 3}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     0: 3,\nE     ?        ^\nE     +     0: 2,\nE     ?        ^\nE           1: 2,\nE           2: 2,\nE     -     3: 3,\nE     ?        ^\nE     +     3: 2,\nE     ?        ^\nE       }\n_______ test_connected_double_edge_swap_self_loops_preserves_degrees[3] _______\nnetworkx\\algorithms\\tests\\test_swap.py:197: in test_connected_double_edge_swap_self_loops_preserves_degrees\n    assert dict(G.degree()) == orig_degrees\nE   assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\nE     \nE     Omitting 2 identical items, use -vv to show\nE     Differing items:\nE     {0: 2} != {0: 3}\nE     {3: 2} != {3: 3}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     0: 3,\nE     ?        ^\nE     +     0: 2,\nE     ?        ^\nE           1: 2,\nE           2: 2,\nE     -     3: 3,\nE     ?        ^\nE     +     3: 2,\nE     ?        ^\nE       }\n_____________ test_double_edge_swap_self_loops_preserves_degrees ______________\nnetworkx\\algorithms\\tests\\test_swap.py:187: in test_double_edge_swap_self_loops_preserves_degrees\n    assert dict(G.degree()) == orig_degrees\nE   assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\nE     \nE     Omitting 2 identical items, use -vv to show\nE     Differing items:\nE     {0: 2} != {0: 3}\nE     {3: 2} != {3: 3}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     0: 3,\nE     ?        ^\nE     +     0: 2,\nE     ?        ^\nE           1: 2,\nE           2: 2,\nE     -     3: 3,\nE     ?        ^\nE     +     3: 2,\nE     ?        ^\nE       }\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[0] - assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     0: 3,\n  ?        ^\n  +     0: 2,\n  ?        ^\n        1: 2,\n        2: 2,\n  -     3: 3,\n  ?        ^\n  +     3: 2,\n  ?        ^\n    }\nFAILED networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[3] - assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     0: 3,\n  ?        ^\n  +     0: 2,\n  ?        ^\n        1: 2,\n        2: 2,\n  -     3: 3,\n  ?        ^\n  +     3: 2,\n  ?        ^\n    }\nFAILED networkx/algorithms/tests/test_swap.py::test_double_edge_swap_self_loops_preserves_degrees - assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     0: 3,\n  ?        ^\n  +     0: 2,\n  ?        ^\n        1: 2,\n        2: 2,\n  -     3: 3,\n  ?        ^\n  +     3: 2,\n  ?        ^\n    }\n3 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.93,
+      "counts": {
+        "passed": 27,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_double_edge_swap_self_loops_preserves_degrees",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[3]",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[0]",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_swap.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5f9d15fb7e-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.79,
+      "counts": {
+        "passed": 30,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_swap.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5f9d15fb7e-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.24,
+      "counts": {
+        "passed": 0,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[0]",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[3]",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_swap.py::test_double_edge_swap_self_loops_preserves_degrees",
+          "outcome": "failed",
+          "message": "assert {0: 2, 1: 2, 2: 2, 3: 2} == {0: 3, 1: 2, 2: 2, 3: 3}\n  \n  Omitting 2 identical items, use -vv to show\n  Differing items:\n  {0: 2} != {0: 3}\n  {3: 2} != {3: 3}\n  \n  Full diff: (-: missing in lef"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[0]",
+        "networkx/algorithms/tests/test_swap.py::test_connected_double_edge_swap_self_loops_preserves_degrees[3]",
+        "networkx/algorithms/tests/test_swap.py::test_double_edge_swap_self_loops_preserves_degrees"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5f9d15fb7e-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:53:15",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

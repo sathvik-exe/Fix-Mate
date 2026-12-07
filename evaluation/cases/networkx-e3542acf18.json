@@ -1,0 +1,109 @@
+{
+  "id": "networkx-e3542acf18",
+  "repo": "networkx",
+  "fix_commit": "e3542acf18c53d07f80a5b4c17d50218d7259469",
+  "parent_commit": "b9df494909c2fb8fdae1975832f0503d32df5522",
+  "date": "2025-04-01",
+  "subject": "BUG: graph6 format invariant to trailing newline. (#7941)",
+  "source_files": [
+    "networkx/readwrite/graph6.py"
+  ],
+  "test_files": [
+    "networkx/readwrite/tests/test_graph6.py"
+  ],
+  "failing_tests": [
+    "networkx/readwrite/tests/test_graph6.py::test_from_graph6_invariant_to_trailing_newline"
+  ],
+  "gold_patch": "diff --git a/networkx/readwrite/graph6.py b/networkx/readwrite/graph6.py\nindex 6ac809aa2..135cc3d12 100644\n--- a/networkx/readwrite/graph6.py\n+++ b/networkx/readwrite/graph6.py\n@@ -68,7 +68,7 @@ def from_graph6_bytes(bytes_in):\n     Parameters\n     ----------\n     bytes_in : bytes\n-       Data in graph6 format, without a trailing newline.\n+       Data in graph6 format\n \n     Returns\n     -------\n@@ -77,7 +77,7 @@ def from_graph6_bytes(bytes_in):\n     Raises\n     ------\n     NetworkXError\n-        If bytes_in is unable to be parsed in graph6 format\n+        If `bytes_in` is unable to be parsed in graph6 format\n \n     ValueError\n         If any character ``c`` in bytes_in does not satisfy\n@@ -89,6 +89,11 @@ def from_graph6_bytes(bytes_in):\n     >>> sorted(G.edges())\n     [(0, 1)]\n \n+    Notes\n+    -----\n+    Per the graph6 spec, the header (e.g. ``b'>>graph6<<'``) must not be\n+    followed by a newline ``\\n``.\n+\n     See Also\n     --------\n     read_graph6, write_graph6\n@@ -107,6 +112,9 @@ def from_graph6_bytes(bytes_in):\n             for i in [5, 4, 3, 2, 1, 0]:\n                 yield (d >> i) & 1\n \n+    # Ignore trailing newline\n+    bytes_in = bytes_in.rstrip(b\"\\n\")\n+\n     if bytes_in.startswith(b\">>graph6<<\"):\n         bytes_in = bytes_in[10:]\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/readwrite/graph6.py",
+      "qualname": "from_graph6_bytes",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_______________ test_from_graph6_invariant_to_trailing_newline ________________\nnetworkx\\readwrite\\tests\\test_graph6.py:12: in test_from_graph6_invariant_to_trailing_newline\n    G = nx.from_graph6_bytes(b\">>graph6<<P~~~~~~~~~~~~~~~~~~~~~~{\\n\")\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\utils\\decorators.py:784: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 4:3: in argmap_from_graph6_bytes_1\n    ???\nnetworkx\\utils\\backends.py:534: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\readwrite\\graph6.py:120: in from_graph6_bytes\n    raise NetworkXError(\nE   networkx.exception.NetworkXError: Expected 136 bits but got 144 in graph6\n=========================== short test summary info ===========================\nFAILED networkx/readwrite/tests/test_graph6.py::test_from_graph6_invariant_to_trailing_newline - networkx.exception.NetworkXError: Expected 136 bits but got 144 in graph6\n1 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.3,
+      "counts": {
+        "passed": 32,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_graph6.py::test_from_graph6_invariant_to_trailing_newline",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: Expected 136 bits but got 144 in graph6"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_graph6.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e3542acf18-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.01,
+      "counts": {
+        "passed": 33,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_graph6.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e3542acf18-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.57,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_graph6.py::test_from_graph6_invariant_to_trailing_newline",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: Expected 136 bits but got 144 in graph6"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_graph6.py::test_from_graph6_invariant_to_trailing_newline"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e3542acf18-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:08:20",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

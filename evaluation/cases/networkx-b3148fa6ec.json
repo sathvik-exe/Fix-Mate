@@ -1,0 +1,145 @@
+{
+  "id": "networkx-b3148fa6ec",
+  "repo": "networkx",
+  "fix_commit": "b3148fa6ec0e5989f714817040c94d8a6cf8fe33",
+  "parent_commit": "79183704d8adc4baa195310f532cd2889185ad3d",
+  "date": "2026-02-17",
+  "subject": "BUG: fix ISMAGS self-loops error (#8519)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/ismags.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_common.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-Graph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-Graph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/ismags.py b/networkx/algorithms/isomorphism/ismags.py\nindex 34795941c..98a146afe 100644\n--- a/networkx/algorithms/isomorphism/ismags.py\n+++ b/networkx/algorithms/isomorphism/ismags.py\n@@ -832,7 +832,8 @@ class ISMAGS:\n \n     def _get_node_color_candidate_sets(self):\n         \"\"\"\n-        Per node in subgraph find all nodes in graph that have the same color.\n+        For each node in subgraph store all nodes in graph with same color\n+        and self-loop count. These sets should not change so we cache them.\n         Stored as a dict-of-set-of-frozenset. The dict is keyed by node to a\n         collection of frozensets of graph nodes. Each of these frozensets are\n         a restriction. The node can be mapped only to nodes in the frozenset.\n@@ -844,14 +845,20 @@ class ISMAGS:\n         we want to avoid that. But I wonder if checking hash/equality when `add`ing\n         removes the benefit of avoiding computing intersections.\n         \"\"\"\n-        candidate_sets = defaultdict(set)\n+        g_loops = {n: self.graph.number_of_edges(n, n) for n in self.graph}\n+\n+        candidate_sets = {}\n         for sgn in self.subgraph.nodes:\n             sgn_color = self._sgn_colors[sgn]\n-            if sgn_color >= self.N_node_colors:  # color has no candidates\n-                candidate_sets[sgn]  # creates empty set entry in defaultdict\n-            else:\n-                candidate_sets[sgn].add(frozenset(self._gn_partition[sgn_color]))\n-        return dict(candidate_sets)\n+            if sgn_color >= self.N_node_colors:\n+                # color has no candidates in gn\n+                candidate_sets[sgn] = {frozenset()}\n+                continue\n+            # TODO make work for monomorphism (<=)\n+            loops = self.subgraph.number_of_edges(sgn, sgn)\n+            c = (n for n in self._gn_partition[sgn_color] if loops == g_loops[n])\n+            candidate_sets[sgn] = {frozenset(c)}  # cands for sgn must be in c\n+        return candidate_sets\n \n     @classmethod\n     def _refine_node_partition(cls, graph, partition, edge_colors):\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS._get_node_color_candidate_sets",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FFFF                                                                     [100%]\n================================== FAILURES ===================================\n_________ test_subgraph_triangle_square_2tails[ismags_SG-False-Graph] _________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:546: in test_subgraph_triangle_square_2tails\n    assert mono == iso_ic(Gclass(G), Gclass(SG), symmetry=symmetry)\nE   AssertionError: assert False == True\nE    +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF23CE850>, <networkx.classes.graph.Graph object at 0x0000029DF243C2B0>, symmetry=False)\nE    +    where <networkx.classes.graph.Graph object at 0x0000029DF23CE850> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39378C0>)\nE    +    and   <networkx.classes.graph.Graph object at 0x0000029DF243C2B0> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF23CE710>)\n______ test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph] _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:546: in test_subgraph_triangle_square_2tails\n    assert mono == iso_ic(Gclass(G), Gclass(SG), symmetry=symmetry)\nE   AssertionError: assert False == True\nE    +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3ECC050>, <networkx.classes.multigraph.MultiGraph object at 0x0000029DF39EAFD0>, symmetry=False)\nE    +    where <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3ECC050> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EAEA0>)\nE    +    and   <networkx.classes.multigraph.MultiGraph object at 0x0000029DF39EAFD0> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EB230>)\n_________ test_subgraph_triangle_square_2tails[ismags_SG-True-Graph] __________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:546: in test_subgraph_triangle_square_2tails\n    assert mono == iso_ic(Gclass(G), Gclass(SG), symmetry=symmetry)\nE   AssertionError: assert False == True\nE    +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF3B1A140>, <networkx.classes.graph.Graph object at 0x0000029DF3B1A250>, symmetry=True)\nE    +    where <networkx.classes.graph.Graph object at 0x0000029DF3B1A140> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EAB10>)\nE    +    and   <networkx.classes.graph.Graph object at 0x0000029DF3B1A250> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EB820>)\n_______ test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph] _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:546: in test_subgraph_triangle_square_2tails\n    assert mono == iso_ic(Gclass(G), Gclass(SG), symmetry=symmetry)\nE   AssertionError: assert False == True\nE    +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B1A030>, <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B19E10>, symmetry=True)\nE    +    where <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B1A030> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EBE10>)\nE    +    and   <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B19E10> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF3EDC2B0>)\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-Graph] - AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF23CE850>, <networkx.classes.graph.Graph object at 0x0000029DF243C2B0>, symmetry=False)\n +    where <networkx.classes.graph.Graph object at 0x0000029DF23CE850> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39378C0>)\n +    and   <networkx.classes.graph.Graph object at 0x0000029DF243C2B0> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF23CE710>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph] - AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3ECC050>, <networkx.classes.multigraph.MultiGraph object at 0x0000029DF39EAFD0>, symmetry=False)\n +    where <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3ECC050> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EAEA0>)\n +    and   <networkx.classes.multigraph.MultiGraph object at 0x0000029DF39EAFD0> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EB230>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-Graph] - AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF3B1A140>, <networkx.classes.graph.Graph object at 0x0000029DF3B1A250>, symmetry=True)\n +    where <networkx.classes.graph.Graph object at 0x0000029DF3B1A140> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EAB10>)\n +    and   <networkx.classes.graph.Graph object at 0x0000029DF3B1A250> = <class 'networkx.classes.graph.Graph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EB820>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph] - AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B1A030>, <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B19E10>, symmetry=True)\n +    where <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B1A030> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF39EBE10>)\n +    and   <networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B19E10> = <class 'networkx.classes.multigraph.MultiGraph'>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000029DF3EDC2B0>)\n4 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 18.08,
+      "counts": {
+        "passed": 648,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 884,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-Graph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000028B6E23AFB0>(<networkx.classes.graph.Graph object at 0x0000028B6EEC8E50>, <networkx.classes.graph.Graph objec"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000028B6E23AFB0>(<networkx.classes.multigraph.MultiGraph object at 0x0000028B6EEC9E50>, <networkx.classes.multigr"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-Graph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000028B6E23AFB0>(<networkx.classes.graph.Graph object at 0x0000028B6EDA23D0>, <networkx.classes.graph.Graph objec"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000028B6E23AFB0>(<networkx.classes.multigraph.MultiGraph object at 0x0000028B6ED0D6D0>, <networkx.classes.multigr"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3148fa6ec-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 18.57,
+      "counts": {
+        "passed": 652,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 884,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3148fa6ec-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.41,
+      "counts": {
+        "passed": 0,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-Graph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF23CE850>, <networkx.classes.graph.Graph objec"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3ECC050>, <networkx.classes.multigr"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-Graph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.graph.Graph object at 0x0000029DF3B1A140>, <networkx.classes.graph.Graph objec"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph]",
+          "outcome": "failed",
+          "message": "AssertionError: assert False == True\n +  where True = <function ismags_is_SG_iso at 0x0000029DF3AD77F0>(<networkx.classes.multigraph.MultiGraph object at 0x0000029DF3B1A030>, <networkx.classes.multigr"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-Graph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-False-MultiGraph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-Graph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_subgraph_triangle_square_2tails[ismags_SG-True-MultiGraph]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3148fa6ec-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:03:37",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

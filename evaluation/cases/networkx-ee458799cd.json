@@ -1,0 +1,109 @@
+{
+  "id": "networkx-ee458799cd",
+  "repo": "networkx",
+  "fix_commit": "ee458799cdb8c95864a0331bd945b4bb11337db9",
+  "parent_commit": "60ad00afac5cfe14b02c5af77fc29bd0f001e196",
+  "date": "2025-05-10",
+  "subject": "Fix bug when assigning list to `nx.config.backend_priority` (#8034)",
+  "source_files": [
+    "networkx/utils/configs.py"
+  ],
+  "test_files": [
+    "networkx/utils/tests/test_config.py"
+  ],
+  "failing_tests": [
+    "networkx/utils/tests/test_config.py::test_nxconfig"
+  ],
+  "gold_patch": "diff --git a/networkx/utils/configs.py b/networkx/utils/configs.py\nindex eb706290e..bbd9792b8 100644\n--- a/networkx/utils/configs.py\n+++ b/networkx/utils/configs.py\n@@ -346,9 +346,11 @@ class NetworkXConfig(Config):\n         if key == \"backend_priority\":\n             if isinstance(value, list):\n                 # `config.backend_priority = [backend]` sets `backend_priority.algos`\n-                value = dict(\n-                    self.backend_priority,\n-                    algos=self.backend_priority._on_setattr(\"algos\", value),\n+                value = BackendPriorities(\n+                    **dict(\n+                        self.backend_priority,\n+                        algos=self.backend_priority._on_setattr(\"algos\", value),\n+                    )\n                 )\n             elif isinstance(value, dict):\n                 kwargs = value\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/utils/configs.py",
+      "qualname": "NetworkXConfig._on_setattr",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n________________________________ test_nxconfig ________________________________\nnetworkx\\utils\\tests\\test_config.py:143: in test_nxconfig\n    assert isinstance(nx.config.backend_priority, BackendPriorities)\nE   AssertionError: assert False\nE    +  where False = isinstance({'algos': ['networkx'], 'generators': []}, BackendPriorities)\nE    +    where {'algos': ['networkx'], 'generators': []} = NetworkXConfig(backend_priority={'algos': ['networkx'], 'generators': []}, backends=Config(), cache_converted_graphs=True, fallback_to_nx=False, warnings_to_ignore=set()).backend_priority\nE    +      where NetworkXConfig(backend_priority={'algos': ['networkx'], 'generators': []}, backends=Config(), cache_converted_graphs=True, fallback_to_nx=False, warnings_to_ignore=set()) = nx.config\n=========================== short test summary info ===========================\nFAILED networkx/utils/tests/test_config.py::test_nxconfig - AssertionError: assert False\n +  where False = isinstance({'algos': ['networkx'], 'generators': []}, BackendPriorities)\n +    where {'algos': ['networkx'], 'generators': []} = NetworkXConfig(backend_priority={'algos': ['networkx'], 'generators': []}, backends=Config(), cache_converted_graphs=True, fallback_to_nx=False, warnings_to_ignore=set()).backend_priority\n +      where NetworkXConfig(backend_priority={'algos': ['networkx'], 'generators': []}, backends=Config(), cache_converted_graphs=True, fallback_to_nx=False, warnings_to_ignore=set()) = nx.config\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.65,
+      "counts": {
+        "passed": 7,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/utils/tests/test_config.py::test_nxconfig",
+          "outcome": "failed",
+          "message": "AssertionError: assert False\n +  where False = isinstance({'algos': ['networkx'], 'generators': []}, BackendPriorities)\n +    where {'algos': ['networkx'], 'generators': []} = NetworkXConfig(backend_p"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/utils/tests/test_config.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\ee458799cd-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.4,
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/utils/tests/test_config.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\ee458799cd-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.33,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/utils/tests/test_config.py::test_nxconfig",
+          "outcome": "failed",
+          "message": "AssertionError: assert False\n +  where False = isinstance({'algos': ['networkx'], 'generators': []}, BackendPriorities)\n +    where {'algos': ['networkx'], 'generators': []} = NetworkXConfig(backend_p"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/utils/tests/test_config.py::test_nxconfig"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\ee458799cd-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:07:35",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

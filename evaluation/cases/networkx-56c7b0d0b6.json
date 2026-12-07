@@ -1,0 +1,177 @@
+{
+  "id": "networkx-56c7b0d0b6",
+  "repo": "networkx",
+  "fix_commit": "56c7b0d0b6141ec0ffa6a9ebb5494417120b7f50",
+  "parent_commit": "9058e2f3029d1dd3b1952448049cb0d8302a06a8",
+  "date": "2026-09-09",
+  "subject": "BUG: Fix vf2 handling of isomorphism_iter with isolated subgraph nodes (#8895)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/isomorphvf2.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_common.py",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph]",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[False]",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[True]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/isomorphvf2.py b/networkx/algorithms/isomorphism/isomorphvf2.py\nindex c28591e25..ce9f27626 100644\n--- a/networkx/algorithms/isomorphism/isomorphvf2.py\n+++ b/networkx/algorithms/isomorphism/isomorphvf2.py\n@@ -291,21 +291,6 @@ class GraphMatcher:\n \n     def is_isomorphic(self):\n         \"\"\"Returns True if G1 and G2 are isomorphic graphs.\"\"\"\n-\n-        # Let's do two very quick checks!\n-        # QUESTION: Should we call faster_graph_could_be_isomorphic(G1,G2)?\n-        # For now, I just copy the code.\n-\n-        # Check global properties\n-        if self.G1.order() != self.G2.order():\n-            return False\n-\n-        # Check local properties\n-        d1 = sorted(d for n, d in self.G1.degree())\n-        d2 = sorted(d for n, d in self.G2.degree())\n-        if d1 != d2:\n-            return False\n-\n         try:\n             x = next(self.isomorphisms_iter())\n             return True\n@@ -316,7 +301,22 @@ class GraphMatcher:\n         \"\"\"Generator over isomorphisms between G1 and G2.\"\"\"\n         # Declare that we are looking for a graph-graph isomorphism.\n         self.test = \"graph\"\n-        self.initialize()\n+        self.initialize()  # clears self.mapping and/or sets up\n+\n+        # Let's do two very quick checks!\n+        # QUESTION: Should we call faster_graph_could_be_isomorphic(G1,G2)?\n+        # For now, we just copy the code from there.\n+\n+        # Check global properties\n+        if self.G1.order() != self.G2.order():\n+            return\n+\n+        # Check local properties\n+        d1 = sorted(d for n, d in self.G1.degree)\n+        d2 = sorted(d for n, d in self.G2.degree)\n+        if d1 != d2:\n+            return\n+\n         yield from self.match()\n \n     def match(self):\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+      "qualname": "GraphMatcher.is_isomorphic",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+      "qualname": "GraphMatcher.isomorphisms_iter",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FFFFFF                                                                   [100%]\n================================== FAILURES ===================================\n_________ test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph] __________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:532: in test_full_graph_or_subgraph_isomorphisms_iter\n    assert iso_ic(G1, G2) == any_mappings\nE   assert False == True\nE    +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.digraph.DiGraph object at 0x0000012D07BA8590>, <networkx.classes.digraph.DiGraph object at 0x0000012D0648EFD0>)\n__________ test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph] ___________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:532: in test_full_graph_or_subgraph_isomorphisms_iter\n    assert iso_ic(G1, G2) == any_mappings\nE   assert False == True\nE    +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.graph.Graph object at 0x0000012D0648E990>, <networkx.classes.graph.Graph object at 0x0000012D07B11CD0>)\n_______ test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph] _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:532: in test_full_graph_or_subgraph_isomorphisms_iter\n    assert iso_ic(G1, G2) == any_mappings\nE   assert False == True\nE    +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000012D07B122C0>, <networkx.classes.multidigraph.MultiDiGraph object at 0x0000012D07B11BA0>)\n________ test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph] ________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:532: in test_full_graph_or_subgraph_isomorphisms_iter\n    assert iso_ic(G1, G2) == any_mappings\nE   assert False == True\nE    +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multigraph.MultiGraph object at 0x0000012D081CE210>, <networkx.classes.multigraph.MultiGraph object at 0x0000012D07B129E0>)\n________________________ test_isomorphism_iter3[False] ________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:403: in test_isomorphism_iter3\n    assert not list(gm.isomorphisms_iter())\nE   assert not [{0: 0}, {1: 0}]\nE    +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7850>)\nE    +    where <generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7850> = isomorphisms_iter()\nE    +      where isomorphisms_iter = <networkx.algorithms.isomorphism.vf2userfunc.GraphMatcher object at 0x0000012D07B13490>.isomorphisms_iter\n________________________ test_isomorphism_iter3[True] _________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:403: in test_isomorphism_iter3\n    assert not list(gm.isomorphisms_iter())\nE   assert not [{0: 0}, {1: 0}]\nE    +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7C60>)\nE    +    where <generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7C60> = isomorphisms_iter()\nE    +      where isomorphisms_iter = <networkx.algorithms.isomorphism.vf2userfunc.DiGraphMatcher object at 0x0000012D07B13E10>.isomorphisms_iter\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph] - assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.digraph.DiGraph object at 0x0000012D07BA8590>, <networkx.classes.digraph.DiGraph object at 0x0000012D0648EFD0>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph] - assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.graph.Graph object at 0x0000012D0648E990>, <networkx.classes.graph.Graph object at 0x0000012D07B11CD0>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph] - assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000012D07B122C0>, <networkx.classes.multidigraph.MultiDiGraph object at 0x0000012D07B11BA0>)\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph] - assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multigraph.MultiGraph object at 0x0000012D081CE210>, <networkx.classes.multigraph.MultiGraph object at 0x0000012D07B129E0>)\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[False] - assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7850>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7850> = isomorphisms_iter()\n +      where isomorphisms_iter = <networkx.algorithms.isomorphism.vf2userfunc.GraphMatcher object at 0x0000012D07B13490>.isomorphisms_iter\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[True] - assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7C60>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7C60> = isomorphisms_iter()\n +      where isomorphisms_iter = <networkx.algorithms.isomorphism.vf2userfunc.DiGraphMatcher object at 0x0000012D07B13E10>.isomorphisms_iter\n6 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 30.56,
+      "counts": {
+        "passed": 1269,
+        "failed": 6,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 740,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x00000255991A2A30>(<networkx.classes.graph.Graph object at 0x000002559944D950>, <networkx.classes.graph.Graph object at 0x00000255994A3B"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x00000255991A2A30>(<networkx.classes.digraph.DiGraph object at 0x0000025599214980>, <networkx.classes.digraph.DiGraph object at 0x000002"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x00000255991A2A30>(<networkx.classes.multigraph.MultiGraph object at 0x00000255992120D0>, <networkx.classes.multigraph.MultiGraph object"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x00000255991A2A30>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000025599166EA0>, <networkx.classes.multidigraph.MultiDiGrap"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[True]",
+          "outcome": "failed",
+          "message": "assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x00000255990529B0>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[False]",
+          "outcome": "failed",
+          "message": "assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x000002559A31DCB0>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\56c7b0d0b6-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 28.65,
+      "counts": {
+        "passed": 1275,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 740,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\56c7b0d0b6-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.48,
+      "counts": {
+        "passed": 0,
+        "failed": 6,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.digraph.DiGraph object at 0x0000012D07BA8590>, <networkx.classes.digraph.DiGraph object at 0x000001"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.graph.Graph object at 0x0000012D0648E990>, <networkx.classes.graph.Graph object at 0x0000012D07B11C"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multidigraph.MultiDiGraph object at 0x0000012D07B122C0>, <networkx.classes.multidigraph.MultiDiGrap"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph]",
+          "outcome": "failed",
+          "message": "assert False == True\n +  where False = <function vf2_is_iso at 0x0000012D07B16140>(<networkx.classes.multigraph.MultiGraph object at 0x0000012D081CE210>, <networkx.classes.multigraph.MultiGraph object"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[False]",
+          "outcome": "failed",
+          "message": "assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7850>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[True]",
+          "outcome": "failed",
+          "message": "assert not [{0: 0}, {1: 0}]\n +  where [{0: 0}, {1: 0}] = list(<generator object GraphMatcher.isomorphisms_iter at 0x0000012D079F7C60>)\n +    where <generator object GraphMatcher.isomorphisms_iter at 0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-DiGraph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-Graph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiDiGraph]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_full_graph_or_subgraph_isomorphisms_iter[vf2-MultiGraph]",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[False]",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_isomorphism_iter3[True]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\56c7b0d0b6-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:55:29",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

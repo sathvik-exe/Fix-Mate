@@ -1,0 +1,109 @@
+{
+  "id": "networkx-7768b9273e",
+  "repo": "networkx",
+  "fix_commit": "7768b9273e2f039bd91ded6cc020046a4b9ff6c2",
+  "parent_commit": "f87c3611d12510c495bd471e13f7c6978c4c5d02",
+  "date": "2025-02-16",
+  "subject": "Fix handling of faux_infinite values in network_simplex (#7796)",
+  "source_files": [
+    "networkx/algorithms/flow/networksimplex.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/flow/tests/test_networksimplex.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/flow/tests/test_networksimplex.py::test_network_simplex_large_capacities[False-False-False]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/flow/networksimplex.py b/networkx/algorithms/flow/networksimplex.py\nindex a9822d968..5baa9766c 100644\n--- a/networkx/algorithms/flow/networksimplex.py\n+++ b/networkx/algorithms/flow/networksimplex.py\n@@ -562,13 +562,9 @@ def network_simplex(G, demand=\"demand\", capacity=\"capacity\", weight=\"weight\"):\n     faux_inf = (\n         3\n         * max(\n-            chain(\n-                [\n-                    sum(c for c in DEAF.edge_capacities if c < inf),\n-                    sum(abs(w) for w in DEAF.edge_weights),\n-                ],\n-                (abs(d) for d in DEAF.node_demands),\n-            )\n+            sum(c for c in DEAF.edge_capacities if c < inf),\n+            sum(abs(w) for w in DEAF.edge_weights),\n+            sum(abs(d) for d in DEAF.node_demands),\n         )\n         or 1\n     )\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/flow/networksimplex.py",
+      "qualname": "network_simplex",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n__________ test_network_simplex_large_capacities[False-False-False] ___________\nnetworkx\\algorithms\\flow\\tests\\test_networksimplex.py:477: in test_network_simplex_large_capacities\n    flow_value, flow_dict = nx.network_simplex(graph)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\utils\\decorators.py:788: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 5:4: in argmap_network_simplex_1\n    ???\nnetworkx\\utils\\backends.py:511: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\flow\\networksimplex.py:615: in network_simplex\n    raise nx.NetworkXUnbounded(\"negative cycle with infinite capacity found\")\nE   networkx.exception.NetworkXUnbounded: negative cycle with infinite capacity found\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/flow/tests/test_networksimplex.py::test_network_simplex_large_capacities[False-False-False] - networkx.exception.NetworkXUnbounded: negative cycle with infinite capacity found\n1 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.93,
+      "counts": {
+        "passed": 30,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/flow/tests/test_networksimplex.py::test_network_simplex_large_capacities[False-False-False]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXUnbounded: negative cycle with infinite capacity found"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_networksimplex.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7768b9273e-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.44,
+      "counts": {
+        "passed": 31,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_networksimplex.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7768b9273e-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.15,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/flow/tests/test_networksimplex.py::test_network_simplex_large_capacities[False-False-False]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXUnbounded: negative cycle with infinite capacity found"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_networksimplex.py::test_network_simplex_large_capacities[False-False-False]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7768b9273e-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:09:59",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

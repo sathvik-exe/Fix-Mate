@@ -1,0 +1,121 @@
+{
+  "id": "networkx-c1ebe046ec",
+  "repo": "networkx",
+  "fix_commit": "c1ebe046ec672eca7cba4dc88d6e0145406d693a",
+  "parent_commit": "9f6079c0120416599ea5d4018bbaba229ea2e456",
+  "date": "2026-09-27",
+  "subject": "BUG: group betweenness centrality changes output with reorder of input group nodes (#8931)",
+  "source_files": [
+    "networkx/algorithms/centrality/group.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_group.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_all_group_orders_agree",
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_order_dependent"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/group.py b/networkx/algorithms/centrality/group.py\nindex bb0585373..ce327b7b0 100644\n--- a/networkx/algorithms/centrality/group.py\n+++ b/networkx/algorithms/centrality/group.py\n@@ -151,7 +151,6 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n \n     # Run the algorithm for each group\n     for group in C:\n-        group = set(group)  # set of nodes in group\n         # initialize the matrices sigma_m and PB_m (path betweenness)\n         GBC_group = 0\n         sigma_m = deepcopy(sigma)\n@@ -176,7 +175,9 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n                 v_in_Dx = v in Dx\n \n                 # ensure y is in Dx otherwise all 3 Orders will not occur\n-                for y in group & Dx.keys():\n+                for y in group:\n+                    if y not in Dx:\n+                        continue\n                     # store lookups\n                     Dy = D[y]\n                     sig_xy = sig_x[y]\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/group.py",
+      "qualname": "group_betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_ TestGroupBetweennessCentrality.test_group_betweenness_all_group_orders_agree _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:184: in test_group_betweenness_all_group_orders_agree\n    assert all(\nE   assert False\nE    +  where False = all(<generator object TestGroupBetweennessCentrality.test_group_betweenness_all_group_orders_agree.<locals>.<genexpr> at 0x000001DEFE492C40>)\n____ TestGroupBetweennessCentrality.test_group_betweenness_order_dependent ____\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:176: in test_group_betweenness_order_dependent\n    assert b_order1 == b_order2\nE   assert 6.0 == 7.0\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_all_group_orders_agree - assert False\n +  where False = all(<generator object TestGroupBetweennessCentrality.test_group_betweenness_all_group_orders_agree.<locals>.<genexpr> at 0x000001DEFE492C40>)\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_order_dependent - assert 6.0 == 7.0\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.85,
+      "counts": {
+        "passed": 38,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_order_dependent",
+          "outcome": "failed",
+          "message": "assert 6.0 == 7.0"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_all_group_orders_agree",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object TestGroupBetweennessCentrality.test_group_betweenness_all_group_orders_agree.<locals>.<genexpr> at 0x000001BC20DC8540>)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c1ebe046ec-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.77,
+      "counts": {
+        "passed": 40,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c1ebe046ec-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 2.22,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_all_group_orders_agree",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object TestGroupBetweennessCentrality.test_group_betweenness_all_group_orders_agree.<locals>.<genexpr> at 0x000001DEFE492C40>)"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_order_dependent",
+          "outcome": "failed",
+          "message": "assert 6.0 == 7.0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_all_group_orders_agree",
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_order_dependent"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c1ebe046ec-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:54:04",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,1 @@
+This benchmark run is INVALID: 142 of 387 runs failed to reproduce because of a FixMate runner race (fallback pytest config outside the workspace; pytest scanned sibling workspaces being deleted by parallel workers). Fixed in fixmate/sandbox/runner.py; the benchmark was re-run. Kept for transparency only.

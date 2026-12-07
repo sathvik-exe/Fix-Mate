@@ -1,0 +1,109 @@
+{
+  "id": "networkx-c279073cc3",
+  "repo": "networkx",
+  "fix_commit": "c279073cc33dab38777e701370210d0a7a98849a",
+  "parent_commit": "0e3f58edd891bbef8f8013f147e8b679deba9970",
+  "date": "2026-08-29",
+  "subject": "BUG: Group betweenness skips adjustments if any sigma is zero (#8881)",
+  "source_files": [
+    "networkx/algorithms/centrality/group.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_group.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/group.py b/networkx/algorithms/centrality/group.py\nindex da27f38d3..7de6a33b4 100644\n--- a/networkx/algorithms/centrality/group.py\n+++ b/networkx/algorithms/centrality/group.py\n@@ -134,33 +134,47 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n         GBC_group = 0\n         sigma_m = deepcopy(sigma)\n         PB_m = deepcopy(PB)\n-        sigma_m_v = deepcopy(sigma_m)\n-        PB_m_v = deepcopy(PB_m)\n         for v in group:\n-            GBC_group += PB_m[v][v]\n-            for x in group:\n-                for y in group:\n-                    dxvy = 0\n-                    dxyv = 0\n-                    dvxy = 0\n-                    if not (\n-                        sigma_m[x][y] == 0 or sigma_m[x][v] == 0 or sigma_m[v][y] == 0\n-                    ):\n-                        if D[x][v] == D[x][y] + D[y][v]:\n-                            dxyv = sigma_m[x][y] * sigma_m[y][v] / sigma_m[x][v]\n-                        if D[x][y] == D[x][v] + D[v][y]:\n-                            dxvy = sigma_m[x][v] * sigma_m[v][y] / sigma_m[x][y]\n-                        if D[v][y] == D[v][x] + D[x][y]:\n-                            dvxy = sigma_m[v][x] * sigma_m[x][y] / sigma_m[v][y]\n-                    sigma_m_v[x][y] = sigma_m[x][y] * (1 - dxvy)\n-                    PB_m_v[x][y] = PB_m[x][y] - PB_m[x][y] * dxvy\n-                    if y != v:\n-                        PB_m_v[x][y] -= PB_m[x][v] * dxyv\n-                    if x != v:\n-                        PB_m_v[x][y] -= PB_m[v][y] * dvxy\n-            sigma_m, sigma_m_v = sigma_m_v, sigma_m\n-            PB_m, PB_m_v = PB_m_v, PB_m\n+            # store lookups and set\n+            Dv = D[v]\n+            PB_v = PB_m[v]\n+            sig_v = sigma_m[v]\n+            group_in_Dv = group & Dv.keys()\n \n+            GBC_group += PB_m[v][v]\n+            for x in group_in_Dv:\n+                # store lookups\n+                Dx = D[x]\n+                PB_x = PB_m[x]\n+                sig_x = sigma_m[x]\n+                sig_xv = sig_x[v]\n+                sig_vx = sig_v[x]\n+\n+                # ensure y is in Dx otherwise v is not in path with x and y\n+                for y in group_in_Dv & Dx.keys():\n+                    # store lookups\n+                    Dy = D[y]\n+                    sig_y = sigma_m[y]\n+                    sig_xy = sig_x[y]\n+                    sig_vy = sig_v[y]\n+\n+                    # Order x-y-v\n+                    if Dx[v] == Dx[y] + Dy[v] and sig_xv:\n+                        if y != v:\n+                            PB_x[y] -= PB_x[v] * sig_xy * sig_y[v] / sig_xv\n+                    # Order v-x-y\n+                    if Dv[y] == Dv[x] + Dx[y] and sig_vy:\n+                        if x != v:\n+                            # fraction of v->y paths that pass through x\n+                            PB_x[y] -= PB_v[y] * sig_vx * sig_xy / sig_vy\n+                    # order x-v-y\n+                    if Dx[y] == Dx[v] + Dv[y] and sig_xy:\n+                        sig_xvy = sig_xv * sig_vy\n+                        PB_x[y] *= 1 - sig_xvy / sig_xy\n+                        sig_x[y] -= sig_xvy\n+                        if y == v:\n+                            # update sig_xv for future y-values\n+                            sig_xv -= sig_xvy\n         # endpoints\n         N, c = len(G), len(group)\n         if not endpoints:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/group.py",
+      "qualname": "group_betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_ TestGroupBetweennessCentrality.test_group_betweenness_directed_ground_truth _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:193: in test_group_betweenness_directed_ground_truth\n    assert b == pytest.approx(8 / 3)\nE   assert 3.6666666666666643 == 2.6666666666666665 ± 2.7e-06\nE     \nE     comparison failed\nE     Obtained: 3.6666666666666643\nE     Expected: 2.6666666666666665 ± 2.7e-06\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth - assert 3.6666666666666643 == 2.6666666666666665 ± 2.7e-06\n  \n  comparison failed\n  Obtained: 3.6666666666666643\n  Expected: 2.6666666666666665 ± 2.7e-06\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 7.05,
+      "counts": {
+        "passed": 28,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth",
+          "outcome": "failed",
+          "message": "assert 3.6666666666666643 == 2.6666666666666665 ± 2.7e-06\n  \n  comparison failed\n  Obtained: 3.6666666666666643\n  Expected: 2.6666666666666665 ± 2.7e-06"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c279073cc3-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.45,
+      "counts": {
+        "passed": 29,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c279073cc3-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 2.27,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth",
+          "outcome": "failed",
+          "message": "assert 3.6666666666666643 == 2.6666666666666665 ± 2.7e-06\n  \n  comparison failed\n  Obtained: 3.6666666666666643\n  Expected: 2.6666666666666665 ± 2.7e-06"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_directed_ground_truth"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c279073cc3-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:57:28",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,66 @@
+ID 2945fa15e1b0
+The condition `if self.graph_element.get("mode") == "static"` prevents the writer from inferring the `timeformat` if the graph mode is already set to "dynamic" (e.g., by the user or a previous operation) but the `timeformat` attribute is missing. Changing the condition to check for the absence of the `timeformat` attribute ensures it is always inferred when node data provides temporal information.
+{
+ "failing test": "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end], networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start]",
+ "diagnosed location": "networkx/readwrite/gexf.py::GEXFWriter.alter_graph_mode_timeformat (lines 645-661)",
+ "diagnosed cause": "The method `alter_graph_mode_timeformat` only updates the graph element's `mode` and `timeformat` attributes if the current mode is explicitly \"static\". However, `add_graph` (C7) sets the mode to \"static\" by default if `G.graph.get(\"mode\")` is not \"dynamic\". If the test creates a graph without expli",
+ "diagnosis score": "0.75",
+ "regression set before the patch": "23 passed, 2 failing, files: networkx/readwrite/tests/test_gexf.py",
+ "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+}
+--- a/networkx/readwrite/gexf.py
++++ b/networkx/readwrite/gexf.py
+@@ -645,7 +645,7 @@
+     def alter_graph_mode_timeformat(self, start_or_end):
+         # If 'start' or 'end' appears, alter Graph mode to dynamic and
+         # set timeformat
+-        if self.graph_element.get("mode") == "static":
++        if "timeformat" not in self.graph_element.attrib:
+             if start_or_end is not None:
+                 if isinstance(start_or_end, str):
+                     timeformat = "date"
+
+===== UPSTREAM =====
+diff --git a/networkx/readwrite/gexf.py b/networkx/readwrite/gexf.py
+index c5a9e2fe4..da726e319 100644
+--- a/networkx/readwrite/gexf.py
++++ b/networkx/readwrite/gexf.py
+@@ -643,21 +643,21 @@ class GEXFWriter(GEXF):
+         return node_or_edge_data
+ 
+     def alter_graph_mode_timeformat(self, start_or_end):
+-        # If 'start' or 'end' appears, alter Graph mode to dynamic and
+-        # set timeformat
+-        if self.graph_element.get("mode") == "static":
+-            if start_or_end is not None:
+-                if isinstance(start_or_end, str):
+-                    timeformat = "date"
+-                elif isinstance(start_or_end, float):
+-                    timeformat = "double"
+-                elif isinstance(start_or_end, int):
+-                    timeformat = "long"
+-                else:
+-                    raise nx.NetworkXError(
+-                        "timeformat should be of the type int, float or str"
+-                    )
+-                self.graph_element.set("timeformat", timeformat)
++        # If 'start' or 'end' appears, set timeformat
++        if start_or_end is not None:
++            if isinstance(start_or_end, str):
++                timeformat = "date"
++            elif isinstance(start_or_end, float):
++                timeformat = "double"
++            elif isinstance(start_or_end, int):
++                timeformat = "long"
++            else:
++                raise nx.NetworkXError(
++                    "timeformat should be of the type int, float or str"
++                )
++            self.graph_element.set("timeformat", timeformat)
++            # If Graph mode is static, alter to dynamic
++            if self.graph_element.get("mode") == "static":
+                 self.graph_element.set("mode", "dynamic")
+ 
+     def write(self, fh):
+
+===== LOG =====

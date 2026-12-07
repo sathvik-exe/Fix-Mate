@@ -1,0 +1,109 @@
+{
+  "id": "networkx-73cb92bbae",
+  "repo": "networkx",
+  "fix_commit": "73cb92bbaed12828848f2609340442119e7e0fe8",
+  "parent_commit": "a7d049b4992a1f7e9bd376ce7378d3825d0cfa0e",
+  "date": "2026-08-29",
+  "subject": "BUG: group betweenness gives incorrect values for undirected connected graph (#8879)",
+  "source_files": [
+    "networkx/algorithms/centrality/group.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_group.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/group.py b/networkx/algorithms/centrality/group.py\nindex cff1d4719..51fac51f8 100644\n--- a/networkx/algorithms/centrality/group.py\n+++ b/networkx/algorithms/centrality/group.py\n@@ -151,7 +151,7 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n                         if D[x][y] == D[x][v] + D[v][y]:\n                             dxvy = sigma_m[x][v] * sigma_m[v][y] / sigma_m[x][y]\n                         if D[v][y] == D[v][x] + D[x][y]:\n-                            dvxy = sigma_m[v][x] * sigma[x][y] / sigma[v][y]\n+                            dvxy = sigma_m[v][x] * sigma_m[x][y] / sigma_m[v][y]\n                     sigma_m_v[x][y] = sigma_m[x][y] * (1 - dxvy)\n                     PB_m_v[x][y] = PB_m[x][y] - PB_m[x][y] * dxvy\n                     if y != v:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/group.py",
+      "qualname": "group_betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_ TestGroupBetweennessCentrality.test_group_betweenness_no_paths_through_group _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:126: in test_group_betweenness_no_paths_through_group\n    assert 0 == nx.group_betweenness_centrality(G, [0, 1, 2], normalized=False)\nE   assert 0 == 0.125\nE    +  where 0.125 = <function group_betweenness_centrality at 0x000001F8BEB54670>(<networkx.classes.graph.Graph object at 0x000001F8BE8481A0>, [0, 1, 2], normalized=False)\nE    +    where <function group_betweenness_centrality at 0x000001F8BEB54670> = nx.group_betweenness_centrality\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group - assert 0 == 0.125\n +  where 0.125 = <function group_betweenness_centrality at 0x000001F8BEB54670>(<networkx.classes.graph.Graph object at 0x000001F8BE8481A0>, [0, 1, 2], normalized=False)\n +    where <function group_betweenness_centrality at 0x000001F8BEB54670> = nx.group_betweenness_centrality\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 7.41,
+      "counts": {
+        "passed": 25,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group",
+          "outcome": "failed",
+          "message": "assert 0 == 0.125\n +  where 0.125 = <function group_betweenness_centrality at 0x0000015467FF43B0>(<networkx.classes.graph.Graph object at 0x0000015401FF8F50>, [0, 1, 2], normalized=False)\n +    where "
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\73cb92bbae-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 7.33,
+      "counts": {
+        "passed": 26,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\73cb92bbae-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 2.47,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group",
+          "outcome": "failed",
+          "message": "assert 0 == 0.125\n +  where 0.125 = <function group_betweenness_centrality at 0x000001F8BEB54670>(<networkx.classes.graph.Graph object at 0x000001F8BE8481A0>, [0, 1, 2], normalized=False)\n +    where "
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_no_paths_through_group"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\73cb92bbae-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:58:05",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

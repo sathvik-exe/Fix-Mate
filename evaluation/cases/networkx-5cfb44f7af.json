@@ -1,0 +1,109 @@
+{
+  "id": "networkx-5cfb44f7af",
+  "repo": "networkx",
+  "fix_commit": "5cfb44f7afa9b46a863e501f817e12a572eca94b",
+  "parent_commit": "8ec80c76f34ccb5df0ab197eef597da49d86f029",
+  "date": "2025-08-29",
+  "subject": "BUG: Raise on directed graphs in `nx.find_cliques_recursive` (#8211)",
+  "source_files": [
+    "networkx/algorithms/clique.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_clique.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_clique.py::TestCliques::test_find_cliques_directed"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/clique.py b/networkx/algorithms/clique.py\nindex 741baa4d7..a562c37f0 100644\n--- a/networkx/algorithms/clique.py\n+++ b/networkx/algorithms/clique.py\n@@ -297,7 +297,7 @@ def find_cliques(G, nodes=None):\n         pass\n \n \n-# TODO Should this also be not implemented for directed graphs?\n+@not_implemented_for(\"directed\")\n @nx._dispatchable\n def find_cliques_recursive(G, nodes=None):\n     \"\"\"Returns all maximal cliques in a graph.\n@@ -318,6 +318,7 @@ def find_cliques_recursive(G, nodes=None):\n     Parameters\n     ----------\n     G : NetworkX graph\n+        An undirected graph.\n \n     nodes : list, optional (default=None)\n         If provided, only yield *maximal cliques* containing all nodes in `nodes`.\n@@ -333,6 +334,9 @@ def find_cliques_recursive(G, nodes=None):\n \n     Raises\n     ------\n+    NetworkXNotImplemented\n+        If `G` is directed.\n+\n     ValueError\n         If `nodes` is not a clique.\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/clique.py",
+      "qualname": "find_cliques_recursive",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n___________________ TestCliques.test_find_cliques_directed ____________________\nnetworkx\\algorithms\\tests\\test_clique.py:76: in test_find_cliques_directed\n    with pytest.raises(nx.NetworkXNotImplemented, match=msg):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXNotImplemented\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_clique.py::TestCliques::test_find_cliques_directed - Failed: DID NOT RAISE NetworkXNotImplemented\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.47,
+      "counts": {
+        "passed": 12,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_clique.py::TestCliques::test_find_cliques_directed",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_clique.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5cfb44f7af-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.49,
+      "counts": {
+        "passed": 13,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_clique.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5cfb44f7af-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.16,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_clique.py::TestCliques::test_find_cliques_directed",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_clique.py::TestCliques::test_find_cliques_directed"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\5cfb44f7af-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:06:25",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

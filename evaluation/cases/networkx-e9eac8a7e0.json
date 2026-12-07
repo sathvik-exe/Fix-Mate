@@ -1,0 +1,109 @@
+{
+  "id": "networkx-e9eac8a7e0",
+  "repo": "networkx",
+  "fix_commit": "e9eac8a7e04df0b9cdcff8ed1682b3971678f4ed",
+  "parent_commit": "195092869192b762fa553ef3a9ca5758e1d83ee3",
+  "date": "2026-07-02",
+  "subject": "Fix: bug with mean degree part of geometric_soft_configuration_model (#8726)",
+  "source_files": [
+    "networkx/generators/geometric.py"
+  ],
+  "test_files": [
+    "networkx/generators/tests/test_geometric.py"
+  ],
+  "failing_tests": [
+    "networkx/generators/tests/test_geometric.py::test_S1_kappas_mean_degree_from_values"
+  ],
+  "gold_patch": "diff --git a/networkx/generators/geometric.py b/networkx/generators/geometric.py\nindex fdd4f627b..d8a4a7c62 100644\n--- a/networkx/generators/geometric.py\n+++ b/networkx/generators/geometric.py\n@@ -982,7 +982,7 @@ def geometric_soft_configuration_graph(\n             )\n \n         n = len(kappas)\n-        mean_degree = sum(kappas) / len(kappas)\n+        mean_degree = sum(kappas.values()) / len(kappas)\n     else:\n         if any((n is None, gamma is None, mean_degree is None)):\n             raise nx.NetworkXError(\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/generators/geometric.py",
+      "qualname": "geometric_soft_configuration_graph",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n___________________ test_S1_kappas_mean_degree_from_values ____________________\nnetworkx\\generators\\tests\\test_geometric.py:495: in test_S1_kappas_mean_degree_from_values\n    G = nx.geometric_soft_configuration_graph(beta=2.5, kappas=kappas)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\utils\\decorators.py:785: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 5:4: in argmap_geometric_soft_configuration_graph_1\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\generators\\geometric.py:985: in geometric_soft_configuration_graph\n    mean_degree = sum(kappas) / len(kappas)\n                  ^^^^^^^^^^^\nE   TypeError: unsupported operand type(s) for +: 'int' and 'str'\n=========================== short test summary info ===========================\nFAILED networkx/generators/tests/test_geometric.py::test_S1_kappas_mean_degree_from_values - TypeError: unsupported operand type(s) for +: 'int' and 'str'\n1 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.82,
+      "counts": {
+        "passed": 54,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_geometric.py::test_S1_kappas_mean_degree_from_values",
+          "outcome": "failed",
+          "message": "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_geometric.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e9eac8a7e0-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.05,
+      "counts": {
+        "passed": 55,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_geometric.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e9eac8a7e0-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.21,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_geometric.py::test_S1_kappas_mean_degree_from_values",
+          "outcome": "failed",
+          "message": "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_geometric.py::test_S1_kappas_mean_degree_from_values"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e9eac8a7e0-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:00:48",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

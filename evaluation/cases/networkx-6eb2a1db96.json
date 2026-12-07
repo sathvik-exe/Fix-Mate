@@ -1,0 +1,121 @@
+{
+  "id": "networkx-6eb2a1db96",
+  "repo": "networkx",
+  "fix_commit": "6eb2a1db962286b5e26c2ccd8901cfeccd960b44",
+  "parent_commit": "c343eb9cd51ba581efb73614b172b4e0c09fe775",
+  "date": "2026-08-04",
+  "subject": "Raise NetworkXError on unknown attribute class in GEXF reader (#8818)",
+  "source_files": [
+    "networkx/readwrite/gexf.py"
+  ],
+  "test_files": [
+    "networkx/readwrite/tests/test_gexf.py"
+  ],
+  "failing_tests": [
+    "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes class=\"graph\">]",
+    "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes>]"
+  ],
+  "gold_patch": "diff --git a/networkx/readwrite/gexf.py b/networkx/readwrite/gexf.py\nindex 04ad3e1cb..5ad0ff04a 100644\n--- a/networkx/readwrite/gexf.py\n+++ b/networkx/readwrite/gexf.py\n@@ -832,7 +832,7 @@ class GEXFReader(GEXF):\n                 edge_default.update(ed)\n                 G.graph[\"edge_default\"] = edge_default\n             else:\n-                raise  # unknown attribute class\n+                raise nx.NetworkXError(f\"Unknown attribute class {attr_class}.\")\n \n         # Hack to handle Gephi0.7beta bug\n         # add weight attribute\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/readwrite/gexf.py",
+      "qualname": "GEXFReader.make_graph",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n__ TestGEXF.test_unknown_attribute_class_raises[<attributes class=\"graph\">] ___\nnetworkx\\readwrite\\tests\\test_gexf.py:324: in test_unknown_attribute_class_raises\n    pytest.raises(nx.NetworkXError, nx.read_gexf, fh)\nnetworkx\\utils\\decorators.py:785: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 14:5: in argmap_read_gexf_9\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:208: in read_gexf\n    G = reader(path)\n        ^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:767: in __call__\n    return self.make_graph(g, meta_xml=meta)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:835: in make_graph\n    raise  # unknown attribute class\n    ^^^^^\nE   RuntimeError: No active exception to reraise\n_________ TestGEXF.test_unknown_attribute_class_raises[<attributes>] __________\nnetworkx\\readwrite\\tests\\test_gexf.py:324: in test_unknown_attribute_class_raises\n    pytest.raises(nx.NetworkXError, nx.read_gexf, fh)\n<class 'networkx.utils.decorators.argmap'> compilation 14:5: in argmap_read_gexf_9\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:208: in read_gexf\n    G = reader(path)\n        ^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:767: in __call__\n    return self.make_graph(g, meta_xml=meta)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\readwrite\\gexf.py:835: in make_graph\n    raise  # unknown attribute class\n    ^^^^^\nE   RuntimeError: No active exception to reraise\n=========================== short test summary info ===========================\nFAILED networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes class=\"graph\">] - RuntimeError: No active exception to reraise\nFAILED networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes>] - RuntimeError: No active exception to reraise\n2 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.53,
+      "counts": {
+        "passed": 32,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes class=\"graph\">]",
+          "outcome": "failed",
+          "message": "RuntimeError: No active exception to reraise"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes>]",
+          "outcome": "failed",
+          "message": "RuntimeError: No active exception to reraise"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6eb2a1db96-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.88,
+      "counts": {
+        "passed": 34,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6eb2a1db96-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.45,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes class=\"graph\">]",
+          "outcome": "failed",
+          "message": "RuntimeError: No active exception to reraise"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes>]",
+          "outcome": "failed",
+          "message": "RuntimeError: No active exception to reraise"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes class=\"graph\">]",
+        "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_unknown_attribute_class_raises[<attributes>]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\6eb2a1db96-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:58:28",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

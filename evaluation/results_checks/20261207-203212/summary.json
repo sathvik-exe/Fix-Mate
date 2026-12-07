@@ -1,0 +1,239 @@
+{
+  "config": {
+    "fixmate_version": "0.1.0",
+    "fixmate_commit": "uncommitted working tree",
+    "sie_sdk": "0.11.6",
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "started_at": "2026-12-07T20:32:12",
+    "arms": [
+      "keyword",
+      "dense",
+      "rerank"
+    ],
+    "repeats": 1,
+    "stages": [
+      "retrieval",
+      "end_to_end"
+    ],
+    "llm": {
+      "provider": "sie",
+      "model": "Qwen/Qwen3.8-27B-FP8",
+      "inference": "sie",
+      "billing": "SIE credits",
+      "note": "development fallback: no external frontier LLM configured"
+    },
+    "sie_models": {
+      "embed": "Qwen/Qwen3-Embedding-4B",
+      "embed_fallback": "BAAI/bge-m3",
+      "rerank": "Qwen/Qwen3-Reranker-4B",
+      "rerank_fallback": "Qwen/Qwen3-Reranker-0.6B",
+      "extract": "fastino/gliner2-large-v1",
+      "classify": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+      "guard": "Qwen/Qwen3Guard-Gen-4B",
+      "guard_alt": "ibm-granite/granite-guardian-3.0-2b",
+      "chat_fallback": "Qwen/Qwen3.8-27B-FP8"
+    },
+    "retrieval": {
+      "candidates": 30,
+      "rerank_top": 8,
+      "top_k": 8,
+      "context_chars": 10000,
+      "use_instruction": true
+    },
+    "diagnosis": {
+      "min_confidence": 0.55,
+      "min_margin": 0.1
+    },
+    "llm_tuning": {
+      "max_output_tokens": 2400,
+      "temperature": 0.0,
+      "max_attempts": 3
+    },
+    "agent_max_attempts_in_benchmark": 1,
+    "approval": "benchmark-auto (disposable workspace, not a human review)",
+    "prompt_sha256": {
+      "diagnosis_system": "ea499796e68bb8ed",
+      "patch_system": "1ed00b37c7a1bd63",
+      "rerank_instruction": "275348c1c13acd99",
+      "query_instruction": "ff4c6003c61adca2"
+    }
+  },
+  "cases": [
+    {
+      "id": "networkx-0dd5cf259c",
+      "subject": "Fix write_gexf timeformat for dynamic Graphs (#7914)",
+      "gold": [
+        "networkx/readwrite/gexf.py::GEXFWriter.alter_graph_mode_timeformat"
+      ],
+      "failing_tests": 2,
+      "traceback_mentions_gold": false
+    },
+    {
+      "id": "networkx-d3e018213f",
+      "subject": "Fixed diameter/radius error for null graphs (#8454)",
+      "gold": [
+        "networkx/algorithms/distance_measures.py::diameter",
+        "networkx/algorithms/distance_measures.py::eccentricity",
+        "networkx/algorithms/distance_measures.py::radius"
+      ],
+      "failing_tests": 2,
+      "traceback_mentions_gold": true
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "cases": 2,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 0.0,
+      "hits@5": 0,
+      "recall@10": 0.5,
+      "hits@10": 1,
+      "mrr": 0.0833,
+      "file_recall@5": 0.5,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 999.45,
+      "sie_credits_total": 0
+    },
+    "dense": {
+      "cases": 2,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 1.0,
+      "hits@5": 2,
+      "recall@10": 1.0,
+      "hits@10": 2,
+      "mrr": 0.35,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 487.35,
+      "sie_credits_total": 0
+    },
+    "rerank": {
+      "cases": 2,
+      "recall@1": 0.5,
+      "hits@1": 1,
+      "recall@5": 1.0,
+      "hits@5": 2,
+      "recall@10": 1.0,
+      "hits@10": 2,
+      "mrr": 0.625,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 250.55,
+      "sie_credits_total": 0
+    }
+  },
+  "retrieval_when_traceback_misses_gold": {
+    "keyword": {
+      "cases": 1,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 0.0,
+      "hits@5": 0,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 0.1667,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 600.1,
+      "sie_credits_total": 0
+    },
+    "dense": {
+      "cases": 1,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 1.0,
+      "hits@5": 1,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 0.2,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 947.4,
+      "sie_credits_total": 0
+    },
+    "rerank": {
+      "cases": 1,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 1.0,
+      "hits@5": 1,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 0.25,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 485.7,
+      "sie_credits_total": 0
+    }
+  },
+  "end_to_end": {
+    "keyword": {
+      "runs": 2,
+      "repeats": 1,
+      "diagnosis_accuracy": 1.0,
+      "asked_instead_of_patching": 0.0,
+      "patch_valid_rate": 1.0,
+      "verified_fix_rate": 0.5,
+      "verified_fixes_per_repeat": [
+        1
+      ],
+      "target_test_pass_rate": 0.5,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 4710.5,
+      "mean_llm_output_tokens": 580.5,
+      "mean_sie_credits": 911.0,
+      "mean_seconds": 39.2,
+      "statuses": {
+        "fixed": 1,
+        "verification_failed": 1
+      }
+    },
+    "dense": {
+      "runs": 2,
+      "repeats": 1,
+      "diagnosis_accuracy": 0.5,
+      "asked_instead_of_patching": 0.5,
+      "patch_valid_rate": 0.5,
+      "verified_fix_rate": 0.0,
+      "verified_fixes_per_repeat": [
+        0
+      ],
+      "target_test_pass_rate": 0.0,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 4511.5,
+      "mean_llm_output_tokens": 499.5,
+      "mean_sie_credits": 739.0,
+      "mean_seconds": 33.15,
+      "statuses": {
+        "needs_info": 1,
+        "verification_failed": 1
+      }
+    },
+    "rerank": {
+      "runs": 2,
+      "repeats": 1,
+      "diagnosis_accuracy": 1.0,
+      "asked_instead_of_patching": 0.5,
+      "patch_valid_rate": 0.5,
+      "verified_fix_rate": 0.0,
+      "verified_fixes_per_repeat": [
+        0
+      ],
+      "target_test_pass_rate": 0.0,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 4261.5,
+      "mean_llm_output_tokens": 470.5,
+      "mean_sie_credits": 567.0,
+      "mean_seconds": 30.15,
+      "statuses": {
+        "needs_info": 1,
+        "verification_failed": 1
+      }
+    }
+  },
+  "sie_credits_total": 1478,
+  "finished_at": "2026-12-07T20:33:29"
+}

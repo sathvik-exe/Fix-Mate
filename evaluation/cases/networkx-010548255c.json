@@ -1,0 +1,109 @@
+{
+  "id": "networkx-010548255c",
+  "repo": "networkx",
+  "fix_commit": "010548255cfef6ef00a8c5bc088d94ac4fac2429",
+  "parent_commit": "e59d71890e745effb3724dc4b5620b23f92e0ee3",
+  "date": "2026-11-10",
+  "subject": "BUG: capacity_scaling raises NetworkXUnfeasible on infeasible demands with no residual edges (#8934) (#8936)",
+  "source_files": [
+    "networkx/algorithms/flow/capacityscaling.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/flow/tests/test_mincost.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/flow/tests/test_mincost.py::TestMinCostFlow::test_no_residual_edges_infeasible[capacity_scaling]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/flow/capacityscaling.py b/networkx/algorithms/flow/capacityscaling.py\nindex d7e8d8af6..3a646253b 100644\n--- a/networkx/algorithms/flow/capacityscaling.py\n+++ b/networkx/algorithms/flow/capacityscaling.py\n@@ -296,7 +296,10 @@ def capacity_scaling(\n     # Determine the maximum edge capacity.\n     wmax = max(chain([-inf], (e[\"capacity\"] for u, v, e in R.edges(data=True))))\n     if wmax == -inf:\n-        # Residual network has no edges.\n+        # Residual network has no edges, so no more flow can be routed. The demands\n+        # are infeasible if any node has excess (same check as after the loop below).\n+        if any(R.nodes[u][\"excess\"] != 0 for u in R):\n+            raise nx.NetworkXUnfeasible(\"no flow satisfies all node demands\")\n         return flow_cost, _build_flow_dict(G, R, capacity, weight)\n \n     R_nodes = R.nodes\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/flow/capacityscaling.py",
+      "qualname": "capacity_scaling",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_____ TestMinCostFlow.test_no_residual_edges_infeasible[capacity_scaling] _____\nnetworkx\\algorithms\\flow\\tests\\test_mincost.py:81: in test_no_residual_edges_infeasible\n    with pytest.raises(\nE   Failed: DID NOT RAISE NetworkXUnfeasible\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/flow/tests/test_mincost.py::TestMinCostFlow::test_no_residual_edges_infeasible[capacity_scaling] - Failed: DID NOT RAISE NetworkXUnfeasible\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.83,
+      "counts": {
+        "passed": 21,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/flow/tests/test_mincost.py::TestMinCostFlow::test_no_residual_edges_infeasible[capacity_scaling]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnfeasible"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_mincost.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\010548255c-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.56,
+      "counts": {
+        "passed": 22,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_mincost.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\010548255c-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.31,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/flow/tests/test_mincost.py::TestMinCostFlow::test_no_residual_edges_infeasible[capacity_scaling]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnfeasible"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/flow/tests/test_mincost.py::TestMinCostFlow::test_no_residual_edges_infeasible[capacity_scaling]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\010548255c-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:53:39",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

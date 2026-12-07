@@ -1,0 +1,121 @@
+{
+  "id": "networkx-0e3f58edd8",
+  "repo": "networkx",
+  "fix_commit": "0e3f58edd891bbef8f8013f147e8b679deba9970",
+  "parent_commit": "73cb92bbaed12828848f2609340442119e7e0fe8",
+  "date": "2026-08-29",
+  "subject": "BUG: Group betweenness centrality counts paths incorrectly for directed but not strongly connected. (#8880)",
+  "source_files": [
+    "networkx/algorithms/centrality/group.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_group.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph",
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/group.py b/networkx/algorithms/centrality/group.py\nindex 51fac51f8..da27f38d3 100644\n--- a/networkx/algorithms/centrality/group.py\n+++ b/networkx/algorithms/centrality/group.py\n@@ -162,30 +162,32 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n             PB_m, PB_m_v = PB_m_v, PB_m\n \n         # endpoints\n-        v, c = len(G), len(group)\n+        N, c = len(G), len(group)\n         if not endpoints:\n-            scale = 0\n             # if the graph is connected then subtract the endpoints from\n             # the count for all the nodes in the graph. else count how many\n             # nodes are connected to the group's nodes and subtract that.\n             if nx.is_directed(G):\n                 if nx.is_strongly_connected(G):\n-                    scale = c * (2 * v - c - 1)\n+                    extra = c * (2 * N - c - 1)\n+                else:\n+                    # count paths for group to or from anything\n+                    reachables = ((u, v) for u in G for v in D[u] if v != u)\n+                    extra = sum(1 for u, v in reachables if (u in group or v in group))\n             elif nx.is_connected(G):\n-                scale = c * (2 * v - c - 1)\n-            if scale == 0:\n-                for group_node1 in group:\n-                    for node in D[group_node1]:\n-                        if node != group_node1:\n-                            if node in group:\n-                                scale += 1\n-                            else:\n-                                scale += 2\n-            GBC_group -= scale\n+                extra = c * (2 * N - c - 1)\n+            else:\n+                # count paths for group to anything\n+                # (use 2 if v not in group to shorten reachables)\n+                reachables = ((u, v) for u in group for v in D[u] if v != u)\n+                extra = sum((1 if v in group else 2) for u, v in reachables)\n+\n+            GBC_group -= extra\n \n         # normalized\n         if normalized:\n-            scale = 1 / ((v - c) * (v - c - 1))\n+            N_out = N - c\n+            scale = 1 / (N_out * (N_out - 1))\n             GBC_group *= scale\n \n         # If undirected than count only the undirected edges\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/group.py",
+      "qualname": "group_betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_ TestGroupBetweennessCentrality.test_group_betweenness_disconnected_directed_graph _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:143: in test_group_betweenness_disconnected_directed_graph\n    assert 1 == nx.group_betweenness_centrality(G, C, normalized=False)\nE   assert 1 == 3.0\nE    +  where 3.0 = <function group_betweenness_centrality at 0x000001D97C5F8880>(<networkx.classes.digraph.DiGraph object at 0x000001D97C2E81A0>, [3, 4, 2], normalized=False)\nE    +    where <function group_betweenness_centrality at 0x000001D97C5F8880> = nx.group_betweenness_centrality\n_ TestGroupBetweennessCentrality.test_group_betweenness_many_groups_directed_graph _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:109: in test_group_betweenness_many_groups_directed_graph\n    assert results == gbc_singletons\nE   assert [0.0, -3.0, 1.0, 3.0, 3.0] == [0, 0, 2, 2, 0]\nE     \nE     At index 1 diff: -3.0 != 0\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE     -     0,\nE     +     0.0,\nE     ?     ++\nE     -     0,\nE     +     -3.0,\nE     ?     +++\nE     -     2,\nE     -     2,\nE     -     0,\nE     +     1.0,\nE     ?     ++\nE     +     3.0,\nE     +     3.0,\nE       ]\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph - assert 1 == 3.0\n +  where 3.0 = <function group_betweenness_centrality at 0x000001D97C5F8880>(<networkx.classes.digraph.DiGraph object at 0x000001D97C2E81A0>, [3, 4, 2], normalized=False)\n +    where <function group_betweenness_centrality at 0x000001D97C5F8880> = nx.group_betweenness_centrality\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph - assert [0.0, -3.0, 1.0, 3.0, 3.0] == [0, 0, 2, 2, 0]\n  \n  At index 1 diff: -3.0 != 0\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n  -     0,\n  +     0.0,\n  ?     ++\n  -     0,\n  +     -3.0,\n  ?     +++\n  -     2,\n  -     2,\n  -     0,\n  +     1.0,\n  ?     ++\n  +     3.0,\n  +     3.0,\n    ]\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.93,
+      "counts": {
+        "passed": 26,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph",
+          "outcome": "failed",
+          "message": "assert [0.0, -3.0, 1.0, 3.0, 3.0] == [0, 0, 2, 2, 0]\n  \n  At index 1 diff: -3.0 != 0\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n  -     0,\n  +     0.0,\n  ?     ++\n  -     0"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph",
+          "outcome": "failed",
+          "message": "assert 1 == 3.0\n +  where 3.0 = <function group_betweenness_centrality at 0x000001D306D743B0>(<networkx.classes.digraph.DiGraph object at 0x000001D31FC8AAD0>, [3, 4, 2], normalized=False)\n +    where "
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0e3f58edd8-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.65,
+      "counts": {
+        "passed": 28,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0e3f58edd8-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 2.26,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph",
+          "outcome": "failed",
+          "message": "assert 1 == 3.0\n +  where 3.0 = <function group_betweenness_centrality at 0x000001D97C5F8880>(<networkx.classes.digraph.DiGraph object at 0x000001D97C2E81A0>, [3, 4, 2], normalized=False)\n +    where "
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph",
+          "outcome": "failed",
+          "message": "assert [0.0, -3.0, 1.0, 3.0, 3.0] == [0, 0, 2, 2, 0]\n  \n  At index 1 diff: -3.0 != 0\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n  -     0,\n  +     0.0,\n  ?     ++\n  -     0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_disconnected_directed_graph",
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_many_groups_directed_graph"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0e3f58edd8-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:57:46",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

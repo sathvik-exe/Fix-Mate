@@ -1,0 +1,66 @@
+{
+  "fixmate_version": "0.1.0",
+  "fixmate_commit": "uncommitted working tree",
+  "sie_sdk": "0.11.6",
+  "python": "3.14.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "started_at": "2026-12-07T20:32:12",
+  "arms": [
+    "keyword",
+    "dense",
+    "rerank"
+  ],
+  "repeats": 1,
+  "stages": [
+    "retrieval",
+    "end_to_end"
+  ],
+  "llm": {
+    "provider": "sie",
+    "model": "Qwen/Qwen3.8-27B-FP8",
+    "inference": "sie",
+    "billing": "SIE credits",
+    "note": "development fallback: no external frontier LLM configured"
+  },
+  "sie_models": {
+    "embed": "Qwen/Qwen3-Embedding-4B",
+    "embed_fallback": "BAAI/bge-m3",
+    "rerank": "Qwen/Qwen3-Reranker-4B",
+    "rerank_fallback": "Qwen/Qwen3-Reranker-0.6B",
+    "extract": "fastino/gliner2-large-v1",
+    "classify": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+    "guard": "Qwen/Qwen3Guard-Gen-4B",
+    "guard_alt": "ibm-granite/granite-guardian-3.0-2b",
+    "chat_fallback": "Qwen/Qwen3.8-27B-FP8"
+  },
+  "retrieval": {
+    "candidates": 30,
+    "rerank_top": 8,
+    "top_k": 8,
+    "context_chars": 10000,
+    "use_instruction": true
+  },
+  "diagnosis": {
+    "min_confidence": 0.55,
+    "min_margin": 0.1
+  },
+  "llm_tuning": {
+    "max_output_tokens": 2400,
+    "temperature": 0.0,
+    "max_attempts": 3
+  },
+  "agent_max_attempts_in_benchmark": 1,
+  "approval": "benchmark-auto (disposable workspace, not a human review)",
+  "prompts": {
+    "diagnosis_system": "You are a senior software engineer diagnosing a failing test. You are given the failure and numbered code snippets from the repository. Rules: use ONLY the snippets provided; never invent files, functions or behaviour; the bug is usually in the repository's source code, not in the test; rank at most 3 hypotheses from most to least likely; each hypothesis names the single snippet label (for example C2) that contains the faulty code, or \"none\" if you cannot see it in the snippets; cite the labels that support it; give a calibrated confidence between 0 and 1. If you are unsure, say so with a low confidence and ask clarifying questions. Be concise: each mechanism is at most two sentences, and do not repeat the code.",
+    "patch_system": "You are a senior software engineer fixing a bug with the smallest possible change. You are given the failure, the diagnosed root cause and the exact source of the faulty code. Rules: change as few lines as possible; never edit tests; do not refactor or reformat unrelated code; every edit's \"old\" text must be copied EXACTLY from the provided source (same indentation and characters) and must appear exactly once in that file; \"new\" is its replacement. If the provided code does not contain the fault, return an empty edits list and explain why. Keep the explanation to two sentences.",
+    "rerank_instruction": "Given a failing test and its error, judge whether this code is where the bug is, that is, the function whose behaviour causes the failure",
+    "query_instruction": "Given a failing test, its error message and traceback, retrieve the source code (functions and classes) that contains the root cause of the bug"
+  },
+  "prompt_sha256": {
+    "diagnosis_system": "ea499796e68bb8ed",
+    "patch_system": "1ed00b37c7a1bd63",
+    "rerank_instruction": "275348c1c13acd99",
+    "query_instruction": "ff4c6003c61adca2"
+  }
+}

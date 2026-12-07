@@ -1,0 +1,25 @@
+﻿approvals are handled out of band: use `fixmate approvals list|show|respond`
+LLM: sie / Qwen/Qwen3.8-27B-FP8 (SIE inference, billed in SIE credits; development fallback: no external frontier LLM configured)
+[run] workspace ready at D:\coding\Inferathon\FixMate\data\workspaces\20261207-203602-a89509\repo
+[run] running tests [reproduce]: networkx/algorithms/tests/test_graph_hashing.py::test_labelled_directed_star_direction[16-None], networkx/algorithms/tes
+[run]   -> failed: {'passed': 0, 'failed': 4, 'error': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}
+[run] --- attempt 1/2 ---
+[run] running tests [baseline-1]: networkx/algorithms/tests/test_graph_hashing.py
+[run]   -> failed: {'passed': 30, 'failed': 4, 'error': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}
+
+========================================================================
+RUN 20261207-203602-a89509: REJECTED
+========================================================================
+Reason: patch rejected by reviewer (Kiro): Symptom fix: the real fault is operator precedence in prefix = 's_' + '' if edge_attr is None else ..., which drops the direction prefix when edge_attr is set. A separator leaves that bug and changes every directed hash.
+Isolation: restricted-local (scrubbed env + timeout; no network or filesystem confinement)
+Reproduction: failed {'passed': 0, 'failed': 4, 'error': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0} in 6.26s
+
+Attempt 1: rejected
+  diagnosed: networkx/algorithms/graph_hashing.py::_neighborhood_aggregate_directed (score 0.9, confidence 0.8)
+  baseline regression set: {'passed': 30, 'failed': 4, 'error': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}
+  approval: REJECTED by reviewer (Kiro)
+
+Original repository unchanged: True
+Usage: SIE 3 calls / 4 cache hits / 325 credits; LLM 5388 in + 700 out tokens
+Audit log: D:\coding\Inferathon\FixMate\data\runs\20261207-203602-a89509\audit.jsonl
+Run folder: D:\coding\Inferathon\FixMate\data\runs\20261207-203602-a89509

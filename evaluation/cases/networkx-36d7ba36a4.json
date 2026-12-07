@@ -1,0 +1,138 @@
+{
+  "id": "networkx-36d7ba36a4",
+  "repo": "networkx",
+  "fix_commit": "36d7ba36a46e88dec16fca0a2640d479d2c4f833",
+  "parent_commit": "a8fd55567a60bec133665cdb585cae0fe1fef107",
+  "date": "2025-10-06",
+  "subject": "Fix node attributes on lattice graphs (#8311)",
+  "source_files": [
+    "networkx/generators/lattice.py"
+  ],
+  "test_files": [
+    "networkx/generators/tests/test_lattice.py"
+  ],
+  "failing_tests": [
+    "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph]",
+    "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph]",
+    "networkx/generators/tests/test_lattice.py::test_hexagonal_lattice_no_pos"
+  ],
+  "gold_patch": "diff --git a/networkx/generators/lattice.py b/networkx/generators/lattice.py\nindex cef7e299a..61721c431 100644\n--- a/networkx/generators/lattice.py\n+++ b/networkx/generators/lattice.py\n@@ -277,14 +277,13 @@ def triangular_lattice_graph(\n     # add diagonals\n     H.add_edges_from(((i, j), (i + 1, j + 1)) for j in rows[1:m:2] for i in cols[:N])\n     H.add_edges_from(((i + 1, j), (i, j + 1)) for j in rows[:m:2] for i in cols[:N])\n-    # identify boundary nodes if periodic\n-    from networkx.algorithms.minors import contracted_nodes\n \n+    # identify boundary nodes if periodic\n     if periodic is True:\n         for i in cols:\n-            H = contracted_nodes(H, (i, 0), (i, m))\n+            H = nx.contracted_nodes(H, (i, 0), (i, m), store_contraction_as=None)\n         for j in rows[:m]:\n-            H = contracted_nodes(H, (0, j), (N, j))\n+            H = nx.contracted_nodes(H, (0, j), (N, j), store_contraction_as=None)\n     elif n % 2:\n         # remove extra nodes\n         H.remove_nodes_from((N, j) for j in rows[1::2])\n@@ -381,27 +380,26 @@ def hexagonal_lattice_graph(\n     G.remove_node((n, (M + 1) * (n % 2)))\n \n     # identify boundary nodes if periodic\n-    from networkx.algorithms.minors import contracted_nodes\n-\n     if periodic:\n         for i in cols[:n]:\n-            G = contracted_nodes(G, (i, 0), (i, M))\n+            G = nx.contracted_nodes(G, (i, 0), (i, M), store_contraction_as=None)\n         for i in cols[1:]:\n-            G = contracted_nodes(G, (i, 1), (i, M + 1))\n+            G = nx.contracted_nodes(G, (i, 1), (i, M + 1), store_contraction_as=None)\n         for j in rows[1:M]:\n-            G = contracted_nodes(G, (0, j), (n, j))\n+            G = nx.contracted_nodes(G, (0, j), (n, j), store_contraction_as=None)\n         G.remove_node((n, M))\n \n     # calc position in embedded space\n-    ii = (i for i in cols for j in rows)\n-    jj = (j for i in cols for j in rows)\n-    xx = (0.5 + i + i // 2 + (j % 2) * ((i % 2) - 0.5) for i in cols for j in rows)\n-    h = sqrt(3) / 2\n-    if periodic:\n-        yy = (h * j + 0.01 * i * i for i in cols for j in rows)\n-    else:\n-        yy = (h * j for i in cols for j in rows)\n-    # exclude nodes not in G\n-    pos = {(i, j): (x, y) for i, j, x, y in zip(ii, jj, xx, yy) if (i, j) in G}\n-    set_node_attributes(G, pos, \"pos\")\n+    if with_positions:\n+        ii = (i for i in cols for j in rows)\n+        jj = (j for i in cols for j in rows)\n+        xx = (0.5 + i + i // 2 + (j % 2) * ((i % 2) - 0.5) for i in cols for j in rows)\n+        h = sqrt(3) / 2\n+        if periodic:\n+            yy = (h * j + 0.01 * i * i for i in cols for j in rows)\n+        else:\n+            yy = (h * j for i in cols for j in rows)\n+        # exclude nodes not in G\n+        pos = {(i, j): (x, y) for i, j, x, y in zip(ii, jj, xx, yy) if (i, j) in G}\n+        set_node_attributes(G, pos, \"pos\")\n     return G\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/generators/lattice.py",
+      "qualname": "hexagonal_lattice_graph",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/generators/lattice.py",
+      "qualname": "triangular_lattice_graph",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFF                                                                      [100%]\n================================== FAILURES ===================================\n______ test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph] ______\nnetworkx\\generators\\tests\\test_lattice.py:25: in test_2D_lattice_no_contraction_leftovers\n    assert all(data == {} for _, data in G.nodes(data=True))\nE   assert False\nE    +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D1468660>)\n_____ test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph] ______\nnetworkx\\generators\\tests\\test_lattice.py:25: in test_2D_lattice_no_contraction_leftovers\n    assert all(data == {} for _, data in G.nodes(data=True))\nE   assert False\nE    +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D142F760>)\n________________________ test_hexagonal_lattice_no_pos ________________________\nnetworkx\\generators\\tests\\test_lattice.py:14: in test_hexagonal_lattice_no_pos\n    assert all(pos is None for _, pos in G.nodes(data=\"pos\"))\nE   assert False\nE    +  where False = all(<generator object test_hexagonal_lattice_no_pos.<locals>.<genexpr> at 0x000001B9D142F140>)\n=========================== short test summary info ===========================\nFAILED networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph] - assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D1468660>)\nFAILED networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph] - assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D142F760>)\nFAILED networkx/generators/tests/test_lattice.py::test_hexagonal_lattice_no_pos - assert False\n +  where False = all(<generator object test_hexagonal_lattice_no_pos.<locals>.<genexpr> at 0x000001B9D142F140>)\n3 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.32,
+      "counts": {
+        "passed": 23,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_hexagonal_lattice_no_pos",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_hexagonal_lattice_no_pos.<locals>.<genexpr> at 0x00000198BCEACBA0>)"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph]",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x00000198BCEAC740>)"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph]",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x00000198BCE4FA00>)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_lattice.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\36d7ba36a4-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.5,
+      "counts": {
+        "passed": 26,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_lattice.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\36d7ba36a4-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.18,
+      "counts": {
+        "passed": 0,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph]",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D1468660>)"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph]",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_2D_lattice_no_contraction_leftovers.<locals>.<genexpr> at 0x000001B9D142F760>)"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_lattice.py::test_hexagonal_lattice_no_pos",
+          "outcome": "failed",
+          "message": "assert False\n +  where False = all(<generator object test_hexagonal_lattice_no_pos.<locals>.<genexpr> at 0x000001B9D142F140>)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[hexagonal_lattice_graph]",
+        "networkx/generators/tests/test_lattice.py::test_2D_lattice_no_contraction_leftovers[triangular_lattice_graph]",
+        "networkx/generators/tests/test_lattice.py::test_hexagonal_lattice_no_pos"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\36d7ba36a4-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:06:04",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

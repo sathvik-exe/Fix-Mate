@@ -1,0 +1,133 @@
+{
+  "id": "networkx-139259c6c5",
+  "repo": "networkx",
+  "fix_commit": "139259c6c5479b35ddde9318203ae715b25a3192",
+  "parent_commit": "8751d1cfaacd8ca60f0a648abe4ecc13e5dc6b0c",
+  "date": "2026-08-04",
+  "subject": "Fix ISMAGS ignoring matches when graph has extra node/edge colors (gh-8738) (#8800)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/ismags.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_ismags.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_edgeless_subgraph_with_edge_match",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_color_with_only_node",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_with_graph_only_node_color"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/ismags.py b/networkx/algorithms/isomorphism/ismags.py\nindex 8b5ee9c55..56a6ede15 100644\n--- a/networkx/algorithms/isomorphism/ismags.py\n+++ b/networkx/algorithms/isomorphism/ismags.py\n@@ -650,7 +650,7 @@ class ISMAGS:\n         if Ncolors < N:\n             extra = [g_partition[c] for c in range(N) if c not in gc_to_sgc]\n             new_g_p = list(new_g_p) + extra\n-            new_sg_p = list(new_sg_p) + [set()] * len(extra)\n+            # no pad for new_sg_p -- not used. And keeps len for check in find_isos\n \n         return new_sg_p, new_g_p, Ncolors\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS.create_aligned_partitions",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FFF                                                                      [100%]\n================================== FAILURES ===================================\n_______ TestSubgraphIsomorphism.test_edgeless_subgraph_with_edge_match ________\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:288: in test_edgeless_subgraph_with_edge_match\n    assert _matches_to_sets(all_matches.find_isomorphisms()) == expected\nE   assert set() == {frozenset({(...set({(1, 0)})}\nE     \nE     Extra items in the right set:\nE     frozenset({(0, 0)})\nE     frozenset({(1, 0)})\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE     + set()\nE     - {\nE     -     frozenset({\nE     -         (\nE     -             0,\nE     -             0,\nE     -         ),\nE     -     }),\nE     -     frozenset({\nE     -         (\nE     -             1,\nE     -             0,\nE     -         ),\nE     -     }),\nE     - }\n_________ TestSubgraphIsomorphism.test_subgraph_color_with_only_node __________\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:319: in test_subgraph_color_with_only_node\n    assert result == [{1: 5}]\nE   assert [] == [{1: 5}]\nE     \nE     Right contains one more item: {1: 5}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE     + []\nE     - [\nE     -     {\nE     -         1: 5,\nE     -     },\nE     - ]\n______ TestSubgraphIsomorphism.test_subgraph_with_graph_only_node_color _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:302: in test_subgraph_with_graph_only_node_color\n    assert result == expected\nE   assert [] == [{0: 0}]\nE     \nE     Right contains one more item: {0: 0}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE     + []\nE     - [\nE     -     {\nE     -         0: 0,\nE     -     },\nE     - ]\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_edgeless_subgraph_with_edge_match - assert set() == {frozenset({(...set({(1, 0)})}\n  \n  Extra items in the right set:\n  frozenset({(0, 0)})\n  frozenset({(1, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + set()\n  - {\n  -     frozenset({\n  -         (\n  -             0,\n  -             0,\n  -         ),\n  -     }),\n  -     frozenset({\n  -         (\n  -             1,\n  -             0,\n  -         ),\n  -     }),\n  - }\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_color_with_only_node - assert [] == [{1: 5}]\n  \n  Right contains one more item: {1: 5}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         1: 5,\n  -     },\n  - ]\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_with_graph_only_node_color - assert [] == [{0: 0}]\n  \n  Right contains one more item: {0: 0}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         0: 0,\n  -     },\n  - ]\n3 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.0,
+      "counts": {
+        "passed": 91,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_edgeless_subgraph_with_edge_match",
+          "outcome": "failed",
+          "message": "assert set() == {frozenset({(...set({(1, 0)})}\n  \n  Extra items in the right set:\n  frozenset({(0, 0)})\n  frozenset({(1, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + set()"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_with_graph_only_node_color",
+          "outcome": "failed",
+          "message": "assert [] == [{0: 0}]\n  \n  Right contains one more item: {0: 0}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         0: 0,\n  -     },\n  - ]"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_color_with_only_node",
+          "outcome": "failed",
+          "message": "assert [] == [{1: 5}]\n  \n  Right contains one more item: {1: 5}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         1: 5,\n  -     },\n  - ]"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\139259c6c5-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.61,
+      "counts": {
+        "passed": 94,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\139259c6c5-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.21,
+      "counts": {
+        "passed": 0,
+        "failed": 3,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_edgeless_subgraph_with_edge_match",
+          "outcome": "failed",
+          "message": "assert set() == {frozenset({(...set({(1, 0)})}\n  \n  Extra items in the right set:\n  frozenset({(0, 0)})\n  frozenset({(1, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + set()"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_color_with_only_node",
+          "outcome": "failed",
+          "message": "assert [] == [{1: 5}]\n  \n  Right contains one more item: {1: 5}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         1: 5,\n  -     },\n  - ]"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_with_graph_only_node_color",
+          "outcome": "failed",
+          "message": "assert [] == [{0: 0}]\n  \n  Right contains one more item: {0: 0}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n  + []\n  - [\n  -     {\n  -         0: 0,\n  -     },\n  - ]"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_edgeless_subgraph_with_edge_match",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_color_with_only_node",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestSubgraphIsomorphism::test_subgraph_with_graph_only_node_color"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\139259c6c5-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:59:47",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

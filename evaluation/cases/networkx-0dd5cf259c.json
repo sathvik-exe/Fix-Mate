@@ -1,0 +1,121 @@
+{
+  "id": "networkx-0dd5cf259c",
+  "repo": "networkx",
+  "fix_commit": "0dd5cf259c2a4eaa9b02a080a5c17f128a4632ea",
+  "parent_commit": "dc5ef7a0d7155e1de618f9620a50bfd9921d5a0a",
+  "date": "2025-03-28",
+  "subject": "Fix write_gexf timeformat for dynamic Graphs (#7914)",
+  "source_files": [
+    "networkx/readwrite/gexf.py"
+  ],
+  "test_files": [
+    "networkx/readwrite/tests/test_gexf.py"
+  ],
+  "failing_tests": [
+    "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end]",
+    "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start]"
+  ],
+  "gold_patch": "diff --git a/networkx/readwrite/gexf.py b/networkx/readwrite/gexf.py\nindex c5a9e2fe4..da726e319 100644\n--- a/networkx/readwrite/gexf.py\n+++ b/networkx/readwrite/gexf.py\n@@ -643,21 +643,21 @@ class GEXFWriter(GEXF):\n         return node_or_edge_data\n \n     def alter_graph_mode_timeformat(self, start_or_end):\n-        # If 'start' or 'end' appears, alter Graph mode to dynamic and\n-        # set timeformat\n-        if self.graph_element.get(\"mode\") == \"static\":\n-            if start_or_end is not None:\n-                if isinstance(start_or_end, str):\n-                    timeformat = \"date\"\n-                elif isinstance(start_or_end, float):\n-                    timeformat = \"double\"\n-                elif isinstance(start_or_end, int):\n-                    timeformat = \"long\"\n-                else:\n-                    raise nx.NetworkXError(\n-                        \"timeformat should be of the type int, float or str\"\n-                    )\n-                self.graph_element.set(\"timeformat\", timeformat)\n+        # If 'start' or 'end' appears, set timeformat\n+        if start_or_end is not None:\n+            if isinstance(start_or_end, str):\n+                timeformat = \"date\"\n+            elif isinstance(start_or_end, float):\n+                timeformat = \"double\"\n+            elif isinstance(start_or_end, int):\n+                timeformat = \"long\"\n+            else:\n+                raise nx.NetworkXError(\n+                    \"timeformat should be of the type int, float or str\"\n+                )\n+            self.graph_element.set(\"timeformat\", timeformat)\n+            # If Graph mode is static, alter to dynamic\n+            if self.graph_element.get(\"mode\") == \"static\":\n                 self.graph_element.set(\"mode\", \"dynamic\")\n \n     def write(self, fh):\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/readwrite/gexf.py",
+      "qualname": "GEXFWriter.alter_graph_mode_timeformat",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_______________ test_dynamic_graph_has_timeformat[dynamic-end] ________________\nnetworkx\\readwrite\\tests\\test_gexf.py:22: in test_dynamic_graph_has_timeformat\n    assert 'timeformat=\"long\"' in fh.read()\nE   assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" end=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n'\nE    +  where '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" end=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n' = <built-in method read of _io.TextIOWrapper object at 0x000001D23F4E6500>()\nE    +    where <built-in method read of _io.TextIOWrapper object at 0x000001D23F4E6500> = <_io.TextIOWrapper name='<tmp>' mode='r' encoding='utf-8'>.read\n______________ test_dynamic_graph_has_timeformat[dynamic-start] _______________\nnetworkx\\readwrite\\tests\\test_gexf.py:22: in test_dynamic_graph_has_timeformat\n    assert 'timeformat=\"long\"' in fh.read()\nE   assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" start=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n'\nE    +  where '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" start=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n' = <built-in method read of _io.TextIOWrapper object at 0x000001D23F573E60>()\nE    +    where <built-in method read of _io.TextIOWrapper object at 0x000001D23F573E60> = <_io.TextIOWrapper name='<tmp>' mode='r' encoding='utf-8'>.read\n=========================== short test summary info ===========================\nFAILED networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end] - assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" end=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n'\n +  where '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" end=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n' = <built-in method read of _io.TextIOWrapper object at 0x000001D23F4E6500>()\n +    where <built-in method read of _io.TextIOWrapper object at 0x000001D23F4E6500> = <_io.TextIOWrapper name='<tmp>' mode='r' encoding='utf-8'>.read\nFAILED networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start] - assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" start=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n'\n +  where '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label=\"0\" start=\"1\" />\\n    </nodes>\\n    <edges />\\n  </graph>\\n</gexf>\\n' = <built-in method read of _io.TextIOWrapper object at 0x000001D23F573E60>()\n +    where <built-in method read of _io.TextIOWrapper object at 0x000001D23F573E60> = <_io.TextIOWrapper name='<tmp>' mode='r' encoding='utf-8'>.read\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.82,
+      "counts": {
+        "passed": 23,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start]",
+          "outcome": "failed",
+          "message": "assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end]",
+          "outcome": "failed",
+          "message": "assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" lab"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0dd5cf259c-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.41,
+      "counts": {
+        "passed": 25,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0dd5cf259c-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.37,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end]",
+          "outcome": "failed",
+          "message": "assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...ic\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" lab"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start]",
+          "outcome": "failed",
+          "message": "assert 'timeformat=\"long\"' in '<?xml version=\\'1.0\\' encoding=\\'utf-8\\'?>\\n<gexf xmlns=\"http://www.gexf.net/1.2draft\" xmlns:xsi=\"http://www.w3.org/2...\" name=\"\">\\n    <nodes>\\n      <node id=\"0\" label"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-end]",
+        "networkx/readwrite/tests/test_gexf.py::test_dynamic_graph_has_timeformat[dynamic-start]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0dd5cf259c-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:08:53",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

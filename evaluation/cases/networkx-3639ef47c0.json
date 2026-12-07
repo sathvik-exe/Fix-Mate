@@ -1,0 +1,109 @@
+{
+  "id": "networkx-3639ef47c0",
+  "repo": "networkx",
+  "fix_commit": "3639ef47c0deebbeeefd8b364afbb876dbcf83be",
+  "parent_commit": "d1e8c3f1e58fde0162457179229dfea41476cb05",
+  "date": "2025-04-17",
+  "subject": "Fix `random_degree_sequence_graph` when input is an iterator (#7979)",
+  "source_files": [
+    "networkx/generators/degree_seq.py"
+  ],
+  "test_files": [
+    "networkx/generators/tests/test_degree_seq.py"
+  ],
+  "failing_tests": [
+    "networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator"
+  ],
+  "gold_patch": "diff --git a/networkx/generators/degree_seq.py b/networkx/generators/degree_seq.py\nindex a27dd22e8..d920f85de 100644\n--- a/networkx/generators/degree_seq.py\n+++ b/networkx/generators/degree_seq.py\n@@ -757,10 +757,10 @@ class DegreeSequenceRandomGraph:\n     # class to generate random graphs with a given degree sequence\n     # use random_degree_sequence_graph()\n     def __init__(self, degree, rng):\n-        if not nx.is_graphical(degree):\n-            raise nx.NetworkXUnfeasible(\"degree sequence is not graphical\")\n         self.rng = rng\n         self.degree = list(degree)\n+        if not nx.is_graphical(self.degree):\n+            raise nx.NetworkXUnfeasible(\"degree sequence is not graphical\")\n         # node labels are integers 0,...,n-1\n         self.m = sum(self.degree) / 2.0  # number of edges\n         try:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/generators/degree_seq.py",
+      "qualname": "DegreeSequenceRandomGraph.__init__",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n____________________ test_random_degree_sequence_iterator _____________________\nnetworkx\\generators\\tests\\test_degree_seq.py:237: in test_random_degree_sequence_iterator\n    assert len(G2) > 0\nE   assert 0 > 0\nE    +  where 0 = len(<networkx.classes.graph.Graph object at 0x000001BB8CF6E5D0>)\n=========================== short test summary info ===========================\nFAILED networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator - assert 0 > 0\n +  where 0 = len(<networkx.classes.graph.Graph object at 0x000001BB8CF6E5D0>)\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.93,
+      "counts": {
+        "passed": 19,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator",
+          "outcome": "failed",
+          "message": "assert 0 > 0\n +  where 0 = len(<networkx.classes.graph.Graph object at 0x000001F80BDE6DE0>)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_degree_seq.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\3639ef47c0-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.63,
+      "counts": {
+        "passed": 20,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_degree_seq.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\3639ef47c0-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.53,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator",
+          "outcome": "failed",
+          "message": "assert 0 > 0\n +  where 0 = len(<networkx.classes.graph.Graph object at 0x000001BB8CF6E5D0>)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\3639ef47c0-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:08:04",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

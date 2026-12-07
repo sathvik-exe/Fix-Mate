@@ -1,0 +1,18 @@
+# Direct dependencies, pinned to the versions verified on Python 3.14.3 (Windows)
+# on the Phase 1 date: `pip check` clean, 253 offline tests passing, `fixmate doctor` green.
+# Transitive packages are resolved by pip; run `pip freeze` for a full lock.
+#
+#   python -m pip install -r requirements.txt
+
+sie-sdk==0.11.6
+python-dotenv==1.2.4
+PyYAML==6.0.4
+numpy==2.5.5
+httpx==0.29.0
+msgpack==1.2.4
+msgpack-numpy==0.4.8
+pydantic==2.14.4
+fastapi==0.165.2
+uvicorn==0.55.0
+streamlit==1.68.0
+pytest==9.2.0

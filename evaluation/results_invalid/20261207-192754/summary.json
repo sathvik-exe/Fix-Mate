@@ -1,0 +1,225 @@
+{
+  "config": {
+    "fixmate_version": "0.1.0",
+    "fixmate_commit": "uncommitted working tree",
+    "sie_sdk": "0.11.6",
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "started_at": "2026-12-07T19:27:54",
+    "arms": [
+      "keyword",
+      "dense",
+      "rerank"
+    ],
+    "repeats": 1,
+    "stages": [
+      "retrieval",
+      "end_to_end"
+    ],
+    "llm": {
+      "provider": "sie",
+      "model": "Qwen/Qwen3.8-27B-FP8",
+      "inference": "sie",
+      "billing": "SIE credits",
+      "note": "development fallback: no external frontier LLM configured"
+    },
+    "sie_models": {
+      "embed": "Qwen/Qwen3-Embedding-4B",
+      "embed_fallback": "BAAI/bge-m3",
+      "rerank": "Qwen/Qwen3-Reranker-4B",
+      "rerank_fallback": "Qwen/Qwen3-Reranker-0.6B",
+      "extract": "fastino/gliner2-large-v1",
+      "classify": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+      "guard": "Qwen/Qwen3Guard-Gen-4B",
+      "guard_alt": "ibm-granite/granite-guardian-3.0-2b",
+      "chat_fallback": "Qwen/Qwen3.8-27B-FP8"
+    },
+    "retrieval": {
+      "candidates": 30,
+      "rerank_top": 8,
+      "top_k": 8,
+      "context_chars": 10000,
+      "use_instruction": true
+    },
+    "diagnosis": {
+      "min_confidence": 0.55,
+      "min_margin": 0.1
+    },
+    "llm_tuning": {
+      "max_output_tokens": 2400,
+      "temperature": 0.0,
+      "max_attempts": 3
+    },
+    "agent_max_attempts_in_benchmark": 1,
+    "approval": "benchmark-auto (disposable workspace, not a human review)",
+    "prompt_sha256": {
+      "diagnosis_system": "ea499796e68bb8ed",
+      "patch_system": "1ed00b37c7a1bd63",
+      "rerank_instruction": "275348c1c13acd99",
+      "query_instruction": "ff4c6003c61adca2"
+    }
+  },
+  "cases": [
+    {
+      "id": "networkx-8e0b38e1a1",
+      "subject": "BUG: Handle KeyErrors in directed not strongly-connected group_betweenness_centrality (#8882)",
+      "gold": [
+        "networkx/algorithms/centrality/group.py::group_betweenness_centrality"
+      ],
+      "failing_tests": 1,
+      "traceback_mentions_gold": true
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "cases": 1,
+      "recall@1": 1.0,
+      "hits@1": 1,
+      "recall@5": 1.0,
+      "hits@5": 1,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 1.0,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 645.3,
+      "sie_credits_total": 0
+    },
+    "dense": {
+      "cases": 1,
+      "recall@1": 0.0,
+      "hits@1": 0,
+      "recall@5": 1.0,
+      "hits@5": 1,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 0.5,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 3.3,
+      "sie_credits_total": 0
+    },
+    "rerank": {
+      "cases": 1,
+      "recall@1": 1.0,
+      "hits@1": 1,
+      "recall@5": 1.0,
+      "hits@5": 1,
+      "recall@10": 1.0,
+      "hits@10": 1,
+      "mrr": 1.0,
+      "file_recall@5": 1.0,
+      "gold_in_llm_context": 1.0,
+      "mean_latency_ms": 20.3,
+      "sie_credits_total": 0
+    }
+  },
+  "retrieval_when_traceback_misses_gold": {
+    "keyword": {
+      "cases": 0,
+      "recall@1": null,
+      "hits@1": 0,
+      "recall@5": null,
+      "hits@5": 0,
+      "recall@10": null,
+      "hits@10": 0,
+      "mrr": null,
+      "file_recall@5": null,
+      "gold_in_llm_context": null,
+      "mean_latency_ms": null,
+      "sie_credits_total": 0
+    },
+    "dense": {
+      "cases": 0,
+      "recall@1": null,
+      "hits@1": 0,
+      "recall@5": null,
+      "hits@5": 0,
+      "recall@10": null,
+      "hits@10": 0,
+      "mrr": null,
+      "file_recall@5": null,
+      "gold_in_llm_context": null,
+      "mean_latency_ms": null,
+      "sie_credits_total": 0
+    },
+    "rerank": {
+      "cases": 0,
+      "recall@1": null,
+      "hits@1": 0,
+      "recall@5": null,
+      "hits@5": 0,
+      "recall@10": null,
+      "hits@10": 0,
+      "mrr": null,
+      "file_recall@5": null,
+      "gold_in_llm_context": null,
+      "mean_latency_ms": null,
+      "sie_credits_total": 0
+    }
+  },
+  "end_to_end": {
+    "keyword": {
+      "runs": 1,
+      "repeats": 1,
+      "diagnosis_accuracy": 1.0,
+      "asked_instead_of_patching": 0.0,
+      "patch_valid_rate": 1.0,
+      "verified_fix_rate": 0.0,
+      "verified_fixes_per_repeat": [
+        0
+      ],
+      "target_test_pass_rate": 0.0,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 6060.0,
+      "mean_llm_output_tokens": 505.0,
+      "mean_sie_credits": 914.0,
+      "mean_seconds": 36.3,
+      "statuses": {
+        "verification_failed": 1
+      }
+    },
+    "dense": {
+      "runs": 1,
+      "repeats": 1,
+      "diagnosis_accuracy": 1.0,
+      "asked_instead_of_patching": 0.0,
+      "patch_valid_rate": 1.0,
+      "verified_fix_rate": 0.0,
+      "verified_fixes_per_repeat": [
+        0
+      ],
+      "target_test_pass_rate": 0.0,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 6348.0,
+      "mean_llm_output_tokens": 535.0,
+      "mean_sie_credits": 914.0,
+      "mean_seconds": 35.1,
+      "statuses": {
+        "verification_failed": 1
+      }
+    },
+    "rerank": {
+      "runs": 1,
+      "repeats": 1,
+      "diagnosis_accuracy": 1.0,
+      "asked_instead_of_patching": 0.0,
+      "patch_valid_rate": 1.0,
+      "verified_fix_rate": 0.0,
+      "verified_fixes_per_repeat": [
+        0
+      ],
+      "target_test_pass_rate": 0.0,
+      "runs_with_regressions": 0,
+      "mean_llm_input_tokens": 6435.0,
+      "mean_llm_output_tokens": 589.0,
+      "mean_sie_credits": 914.0,
+      "mean_seconds": 36.7,
+      "statuses": {
+        "verification_failed": 1
+      }
+    }
+  },
+  "sie_credits_total": 914,
+  "finished_at": "2026-12-07T19:28:32"
+}

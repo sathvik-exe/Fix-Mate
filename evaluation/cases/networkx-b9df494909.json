@@ -1,0 +1,198 @@
+{
+  "id": "networkx-b9df494909",
+  "repo": "networkx",
+  "fix_commit": "b9df494909c2fb8fdae1975832f0503d32df5522",
+  "parent_commit": "4556ed43bf042fd1b03b922dd01b417fac8a31c9",
+  "date": "2025-03-31",
+  "subject": "Fix BC scaling for source nodes with k and endpoints=False (#7949)",
+  "source_files": [
+    "networkx/algorithms/centrality/betweenness.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-False-3-expected15]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-True-3-expected13]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-False-3-expected7]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-True-3-expected5]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-False-1-expected15]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-True-1-expected13]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-False-1-expected7]",
+    "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-True-1-expected5]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/betweenness.py b/networkx/algorithms/centrality/betweenness.py\nindex df8f21d10..eca773c06 100644\n--- a/networkx/algorithms/centrality/betweenness.py\n+++ b/networkx/algorithms/centrality/betweenness.py\n@@ -1,5 +1,6 @@\n \"\"\"Betweenness centrality measures.\"\"\"\n \n+import math\n from collections import deque\n from heapq import heappop, heappush\n from itertools import count\n@@ -128,10 +129,7 @@ def betweenness_centrality(\n     \"\"\"\n     betweenness = dict.fromkeys(G, 0.0)  # b[v]=0 for v in G\n     if k == len(G):\n-        # This is for performance and correctness. When `endpoints` is False\n-        # and k is given, k == n is a special case that would violate the\n-        # assumption that node `v` is not one of the (s, t) node pairs.\n-        # Should this warn or raise instead?\n+        # This is done for performance; the result is the same regardless.\n         k = None\n     if k is None:\n         nodes = G\n@@ -156,6 +154,7 @@ def betweenness_centrality(\n         directed=G.is_directed(),\n         k=k,\n         endpoints=endpoints,\n+        sampled_nodes=nodes,\n     )\n     return betweenness\n \n@@ -362,7 +361,7 @@ def _accumulate_edges(betweenness, S, P, sigma, s):\n     return betweenness\n \n \n-def _rescale(betweenness, n, normalized, directed=False, k=None, endpoints=False):\n+def _rescale(betweenness, n, *, normalized, directed, k, endpoints, sampled_nodes):\n     # N is used to count the number of valid (s, t) pairs where s != t that\n     # could have a path pass through v. If endpoints is False, then v must\n     # not be the target t, hence why we subtract by 1.\n@@ -372,24 +371,48 @@ def _rescale(betweenness, n, normalized, directed=False, k=None, endpoints=False\n         return betweenness\n \n     K_source = N if k is None else k\n+\n+    if k is None or endpoints:\n+        # No sampling adjustment needed\n+        if normalized:\n+            # Divide by the number of valid (s, t) node pairs that could have\n+            # a path through v where s != t.\n+            scale = 1 / (K_source * (N - 1))\n+        else:\n+            # Scale to the full BC\n+            if not directed:\n+                # The non-normalized BC values are computed the same way for\n+                # directed and undirected graphs: shortest paths are computed and\n+                # counted for each *ordered* (s, t) pair. Undirected graphs should\n+                # only count valid *unordered* node pairs {s, t}; that is, (s, t)\n+                # and (t, s) should be counted only once. We correct for this here.\n+                correction = 2\n+            else:\n+                correction = 1\n+            scale = N / (K_source * correction)\n+\n+        if scale != 1:\n+            for v in betweenness:\n+                betweenness[v] *= scale\n+        return betweenness\n+\n+    # Sampling adjustment needed when excluding endpoints when using k. In this\n+    # case, we need to handle source nodes differently from non-source nodes,\n+    # because source nodes can't include themselves since endpoints are excluded.\n+    # Without this, k == n would be a special case that would violate the\n+    # assumption that node `v` is not one of the (s, t) node pairs.\n     if normalized:\n-        # Divide by the number of valid (s, t) node pairs that could have\n-        # a path through v where s != t.\n-        scale = 1 / (K_source * (N - 1))\n+        # NaN for undefined 0/0; there is no data for source node when k=1\n+        scale_source = 1 / ((K_source - 1) * (N - 1)) if K_source > 1 else math.nan\n+        scale_nonsource = 1 / (K_source * (N - 1))\n     else:\n-        if not directed:\n-            # The non-normalized BC values are computed the same way for\n-            # directed and undirected graphs: shortest paths are computed and\n-            # counted for each *ordered* (s, t) pair. Undirected graphs should\n-            # only count valid *unordered* node pairs {s, t}; that is, (s, t)\n-            # and (t, s) should be counted only once. We correct for this here.\n-            K_source *= 2\n-        # Scale to the full BC\n-        scale = N / K_source\n-\n-    if scale != 1:\n-        for v in betweenness:\n-            betweenness[v] *= scale\n+        correction = 1 if directed else 2\n+        scale_source = N / ((K_source - 1) * correction) if K_source > 1 else math.nan\n+        scale_nonsource = N / (K_source * correction)\n+\n+    sampled_nodes = set(sampled_nodes)\n+    for v in betweenness:\n+        betweenness[v] *= scale_source if v in sampled_nodes else scale_nonsource\n     return betweenness\n \n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/betweenness.py",
+      "qualname": "_rescale",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/centrality/betweenness.py",
+      "qualname": "betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFFFFFFF                                                                 [100%]\n================================== FAILURES ===================================\n_ TestBetweennessCentrality.test_scale_with_k_on_cycle_graph[False-False-False-3-expected15] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:396: in test_scale_with_k_on_cycle_graph\n    assert b == pytest.approx(expected)\nE   assert {0: 1.3333333...66666666, ...} == approx({0: 2.....0 ± 1.0e-06})\nE     \nE     comparison failed. Mismatched elements: 3 / 5:\nE     Max absolute difference: 0.6666666666666667\nE     Max relative difference: 0.33333333333333337\nE     Index | Obtained           | Expected     \nE     0     | 1.3333333333333333 | 2.0 ± 2.0e-06\nE     1     | 0.6666666666666666 | 1.0 ± 1.0e-06\nE     4     | 0.6666666666666666 | 1.0 ± 1.0e-06\n_ TestBetweennessCentrality.test_scale_with_k_on_cycle_graph[False-False-True-3-expected13] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:396: in test_scale_with_k_on_cycle_graph\n    assert b == pytest.approx(expected)\nE   assert {0: 4.0, 1: 6..., 3: 4.0, ...} == approx({0: 6.....0 ± 2.0e-06})\nE     \nE     comparison failed. Mismatched elements: 3 / 5:\nE     Max absolute difference: 3.333333333333334\nE     Max relative difference: 0.33333333333333337\nE     Index | Obtained           | Expected      \nE     0     | 4.0                | 6.0 ± 6.0e-06 \nE     1     | 6.666666666666666  | 10.0 ± 1.0e-05\nE     4     | 1.3333333333333333 | 2.0 ± 2.0e-06\n_ TestBetweennessCentrality.test_scale_with_k_on_cycle_graph[True-False-False-3-expected7] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:396: in test_scale_with_k_on_cycle_graph\n    assert b == pytest.approx(expected)\nE   assert {0: 0.2222222...11111111, ...} == approx({0: 0....66 ± 1.7e-07})\nE     \nE     comparison failed. Mismatched elements: 3 / 5:\nE     Max absolute difference: 0.1111111111111111\nE     Max relative difference: 0.3333333333333333\nE     Index | Obtained           | Expected                     \nE     0     | 0.2222222222222222 | 0.3333333333333333 ± 3.3e-07 \nE     1     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\nE     4     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\n_ TestBetweennessCentrality.test_scale_with_k_on_cycle_graph[True-False-True-3-expected5] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:396: in test_scale_with_k_on_cycle_graph\n    assert b == pytest.approx(expected)\nE   assert {0: 0.3333333...33333333, ...} == approx({0: 0....66 ± 1.7e-07})\nE     \nE     comparison failed. Mismatched elements: 3 / 5:\nE     Max absolute difference: 0.2777777777777778\nE     Max relative difference: 0.33333333333333337\nE     Index | Obtained           | Expected                     \nE     0     | 0.3333333333333333 | 0.5 ± 5.0e-07                \nE     1     | 0.5555555555555556 | 0.8333333333333334 ± 8.3e-07 \nE     4     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\n_ TestBetweennessCentrality.test_scale_with_k_on_star_graph[False-False-False-1-expected15] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:325: in test_scale_with_k_on_star_graph\n    assert b == pytest.approx(expected, nan_ok=True)\nE   assert {0: 6.0, 1: 0..., 3: 0.0, ...} == approx({0: 6.....0 ± 1.0e-12})\nE     \nE     comparison failed. Mismatched elements: 1 / 5:\nE     Max absolute difference: nan\nE     Max relative difference: nan\nE     Index | Obtained | Expected \nE     1     | 0.0      | nan ± ???\n_ TestBetweennessCentrality.test_scale_with_k_on_star_graph[False-False-True-1-expected13] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:325: in test_scale_with_k_on_star_graph\n    assert b == pytest.approx(expected, nan_ok=True)\nE   assert {0: 12.0, 1: ..., 3: 0.0, ...} == approx({0: 12....0 ± 1.0e-12})\nE     \nE     comparison failed. Mismatched elements: 1 / 5:\nE     Max absolute difference: nan\nE     Max relative difference: nan\nE     Index | Obtained | Expected \nE     1     | 0.0      | nan ± ???\n_ TestBetweennessCentrality.test_scale_with_k_on_star_graph[True-False-False-1-expected7] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:325: in test_scale_with_k_on_star_graph\n    assert b == pytest.approx(expected, nan_ok=True)\nE   assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\nE     \nE     comparison failed. Mismatched elements: 1 / 5:\nE     Max absolute difference: nan\nE     Max relative difference: nan\nE     Index | Obtained | Expected \nE     1     | 0.0      | nan ± ???\n_ TestBetweennessCentrality.test_scale_with_k_on_star_graph[True-False-True-1-expected5] _\nnetworkx\\algorithms\\centrality\\tests\\test_betweenness_centrality.py:325: in test_scale_with_k_on_star_graph\n    assert b == pytest.approx(expected, nan_ok=True)\nE   assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\nE     \nE     comparison failed. Mismatched elements: 1 / 5:\nE     Max absolute difference: nan\nE     Max relative difference: nan\nE     Index | Obtained | Expected \nE     1     | 0.0      | nan ± ???\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-False-3-expected15] - assert {0: 1.3333333...66666666, ...} == approx({0: 2.....0 ± 1.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.6666666666666667\n  Max relative difference: 0.33333333333333337\n  Index | Obtained           | Expected     \n  0     | 1.3333333333333333 | 2.0 ± 2.0e-06\n  1     | 0.6666666666666666 | 1.0 ± 1.0e-06\n  4     | 0.6666666666666666 | 1.0 ± 1.0e-06\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-True-3-expected13] - assert {0: 4.0, 1: 6..., 3: 4.0, ...} == approx({0: 6.....0 ± 2.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 3.333333333333334\n  Max relative difference: 0.33333333333333337\n  Index | Obtained           | Expected      \n  0     | 4.0                | 6.0 ± 6.0e-06 \n  1     | 6.666666666666666  | 10.0 ± 1.0e-05\n  4     | 1.3333333333333333 | 2.0 ± 2.0e-06\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-False-3-expected7] - assert {0: 0.2222222...11111111, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.1111111111111111\n  Max relative difference: 0.3333333333333333\n  Index | Obtained           | Expected                     \n  0     | 0.2222222222222222 | 0.3333333333333333 ± 3.3e-07 \n  1     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\n  4     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-True-3-expected5] - assert {0: 0.3333333...33333333, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.2777777777777778\n  Max relative difference: 0.33333333333333337\n  Index | Obtained           | Expected                     \n  0     | 0.3333333333333333 | 0.5 ± 5.0e-07                \n  1     | 0.5555555555555556 | 0.8333333333333334 ± 8.3e-07 \n  4     | 0.1111111111111111 | 0.16666666666666666 ± 1.7e-07\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-False-1-expected15] - assert {0: 6.0, 1: 0..., 3: 0.0, ...} == approx({0: 6.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obtained | Expected \n  1     | 0.0      | nan ± ???\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-True-1-expected13] - assert {0: 12.0, 1: ..., 3: 0.0, ...} == approx({0: 12....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obtained | Expected \n  1     | 0.0      | nan ± ???\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-False-1-expected7] - assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obtained | Expected \n  1     | 0.0      | nan ± ???\nFAILED networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-True-1-expected5] - assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obtained | Expected \n  1     | 0.0      | nan ± ???\n8 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.47,
+      "counts": {
+        "passed": 66,
+        "failed": 8,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-True-1-expected5]",
+          "outcome": "failed",
+          "message": "assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-False-1-expected7]",
+          "outcome": "failed",
+          "message": "assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-True-1-expected13]",
+          "outcome": "failed",
+          "message": "assert {0: 12.0, 1: ..., 3: 0.0, ...} == approx({0: 12....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-False-1-expected15]",
+          "outcome": "failed",
+          "message": "assert {0: 6.0, 1: 0..., 3: 0.0, ...} == approx({0: 6.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-True-3-expected5]",
+          "outcome": "failed",
+          "message": "assert {0: 0.3333333...33333333, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.2777777777777778\n  Max relative difference: 0.3"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-False-3-expected7]",
+          "outcome": "failed",
+          "message": "assert {0: 0.2222222...11111111, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.1111111111111111\n  Max relative difference: 0.3"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-True-3-expected13]",
+          "outcome": "failed",
+          "message": "assert {0: 4.0, 1: 6..., 3: 4.0, ...} == approx({0: 6.....0 ± 2.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 3.333333333333334\n  Max relative difference: 0.33"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-False-3-expected15]",
+          "outcome": "failed",
+          "message": "assert {0: 1.3333333...66666666, ...} == approx({0: 2.....0 ± 1.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.6666666666666667\n  Max relative difference: 0.3"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b9df494909-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.14,
+      "counts": {
+        "passed": 74,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b9df494909-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.79,
+      "counts": {
+        "passed": 0,
+        "failed": 8,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-False-3-expected15]",
+          "outcome": "failed",
+          "message": "assert {0: 1.3333333...66666666, ...} == approx({0: 2.....0 ± 1.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.6666666666666667\n  Max relative difference: 0.3"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-True-3-expected13]",
+          "outcome": "failed",
+          "message": "assert {0: 4.0, 1: 6..., 3: 4.0, ...} == approx({0: 6.....0 ± 2.0e-06})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 3.333333333333334\n  Max relative difference: 0.33"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-False-3-expected7]",
+          "outcome": "failed",
+          "message": "assert {0: 0.2222222...11111111, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.1111111111111111\n  Max relative difference: 0.3"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-True-3-expected5]",
+          "outcome": "failed",
+          "message": "assert {0: 0.3333333...33333333, ...} == approx({0: 0....66 ± 1.7e-07})\n  \n  comparison failed. Mismatched elements: 3 / 5:\n  Max absolute difference: 0.2777777777777778\n  Max relative difference: 0.3"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-False-1-expected15]",
+          "outcome": "failed",
+          "message": "assert {0: 6.0, 1: 0..., 3: 0.0, ...} == approx({0: 6.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-True-1-expected13]",
+          "outcome": "failed",
+          "message": "assert {0: 12.0, 1: ..., 3: 0.0, ...} == approx({0: 12....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-False-1-expected7]",
+          "outcome": "failed",
+          "message": "assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        },
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-True-1-expected5]",
+          "outcome": "failed",
+          "message": "assert {0: 1.0, 1: 0..., 3: 0.0, ...} == approx({0: 1.....0 ± 1.0e-12})\n  \n  comparison failed. Mismatched elements: 1 / 5:\n  Max absolute difference: nan\n  Max relative difference: nan\n  Index | Obta"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-False-3-expected15]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[False-False-True-3-expected13]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-False-3-expected7]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_cycle_graph[True-False-True-3-expected5]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-False-1-expected15]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[False-False-True-1-expected13]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-False-1-expected7]",
+        "networkx/algorithms/centrality/tests/test_betweenness_centrality.py::TestBetweennessCentrality::test_scale_with_k_on_star_graph[True-False-True-1-expected5]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b9df494909-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:08:37",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

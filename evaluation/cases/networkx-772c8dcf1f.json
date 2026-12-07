@@ -1,0 +1,121 @@
+{
+  "id": "networkx-772c8dcf1f",
+  "repo": "networkx",
+  "fix_commit": "772c8dcf1f615e239511277ee90241f3396c7648",
+  "parent_commit": "dba6e0fade37fc8a649ae31a9ec4f27a78773482",
+  "date": "2025-12-24",
+  "subject": "Bug: Floyd Warshall: resolved self positive loop bug introduced in #8386 (#8425)",
+  "source_files": [
+    "networkx/algorithms/shortest_paths/dense.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/shortest_paths/tests/test_dense.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_predecessor_and_distance]",
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_tree]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/shortest_paths/dense.py b/networkx/algorithms/shortest_paths/dense.py\nindex 1acdaa9cd..90fed2fcd 100644\n--- a/networkx/algorithms/shortest_paths/dense.py\n+++ b/networkx/algorithms/shortest_paths/dense.py\n@@ -25,12 +25,12 @@ def _init_pred_dist(G, weight):\n     # also set the distance to self to 0 (zero diagonal)\n     weight = _weight_function(G, weight)\n     for u, unbr in G._adj.items():\n-        dist[u][u] = 0\n         for v, e_attr in unbr.items():\n             cost = weight(u, v, e_attr)\n             if cost is not None:  # for hidden edge, weight() returns None\n                 dist[u][v] = cost\n                 pred[u][v] = u\n+        dist[u][u] = 0\n     return pred, dist\n \n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "_init_pred_dist",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n____ TestFloyd.test_zero_distance[floyd_warshall_predecessor_and_distance] ____\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:195: in test_zero_distance\n    assert dist[u][u] == 0\nE   assert 3 == 0\n______________ TestFloyd.test_zero_distance[floyd_warshall_tree] ______________\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:195: in test_zero_distance\n    assert dist[u][u] == 0\nE   assert 3 == 0\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_predecessor_and_distance] - assert 3 == 0\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_tree] - assert 3 == 0\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 7.34,
+      "counts": {
+        "passed": 516,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "assert 3 == 0"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "assert 3 == 0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\772c8dcf1f-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 7.61,
+      "counts": {
+        "passed": 518,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\772c8dcf1f-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.18,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "assert 3 == 0"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "assert 3 == 0"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_predecessor_and_distance]",
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_distance[floyd_warshall_tree]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\772c8dcf1f-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:05:13",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "id": "networkx-a453c96a37",
+  "repo": "networkx",
+  "fix_commit": "a453c96a37d96c75dccbc03b5d867483e41bd308",
+  "parent_commit": "6478d123d921fbddb54bad3c2e6a7afdc21024e5",
+  "date": "2026-04-10",
+  "subject": "Raise ValueError in `write_gexf` for mixed typed attributes (#8549)",
+  "source_files": [
+    "networkx/readwrite/gexf.py"
+  ],
+  "test_files": [
+    "networkx/readwrite/tests/test_gexf.py"
+  ],
+  "failing_tests": [
+    "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_float_to_string",
+    "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_int_to_string"
+  ],
+  "gold_patch": "diff --git a/networkx/readwrite/gexf.py b/networkx/readwrite/gexf.py\nindex 56bc71f0e..b58885efe 100644\n--- a/networkx/readwrite/gexf.py\n+++ b/networkx/readwrite/gexf.py\n@@ -66,6 +66,11 @@ def write_gexf(G, path, encoding=\"utf-8\", prettyprint=True, version=\"1.2draft\"):\n     version: string (optional, default: '1.2draft')\n        The version of GEXF to be used for nodes attributes checking\n \n+    Raises\n+    ------\n+    ValueError\n+        If an attribute has mixed typed values across nodes or edges.\n+\n     Examples\n     --------\n     >>> G = nx.path_graph(4)\n@@ -114,6 +119,11 @@ def generate_gexf(G, encoding=\"utf-8\", prettyprint=True, version=\"1.2draft\"):\n     Version of GEFX File Format (see http://gexf.net/schema.html)\n     Supported values: \"1.1draft\", \"1.2draft\"\n \n+    Raises\n+    ------\n+    ValueError\n+        If an attribute has mixed typed values across nodes or edges.\n+\n \n     Examples\n     --------\n@@ -543,11 +553,22 @@ class GEXFWriter(GEXF):\n     def get_attr_id(self, title, attr_type, edge_or_node, default, mode):\n         # find the id of the attribute or generate a new id\n         try:\n-            return self.attr[edge_or_node][mode][title]\n+            existing_id = self.attr[edge_or_node][mode][title][\"id\"]\n+            existing_type = self.attr[edge_or_node][mode][title][\"attr_type\"]\n+\n+            # Check if the type of the attribute value is consistent with the type of the attribute\n+            if existing_type != attr_type:\n+                raise ValueError(\n+                    f\"Attribute {title} has type {existing_type} but value {attr_type} was given.\"\n+                )\n+\n+            return existing_id\n         except KeyError:\n             # generate new id\n             new_id = str(next(self.attr_id))\n-            self.attr[edge_or_node][mode][title] = new_id\n+            self.attr[edge_or_node][mode][title] = {}\n+            self.attr[edge_or_node][mode][title][\"id\"] = new_id\n+            self.attr[edge_or_node][mode][title][\"attr_type\"] = attr_type\n             attr_kwargs = {\"id\": new_id, \"title\": title, \"type\": attr_type}\n             attribute = Element(\"attribute\", **attr_kwargs)\n             # add subelement for data default value if present\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/readwrite/gexf.py",
+      "qualname": "GEXFWriter.get_attr_id",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/readwrite/gexf.py",
+      "qualname": "generate_gexf",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/readwrite/gexf.py",
+      "qualname": "write_gexf",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_____________ TestGEXF.test_round_trip_mixed_type_float_to_string _____________\nnetworkx\\readwrite\\tests\\test_gexf.py:620: in test_round_trip_mixed_type_float_to_string\n    with pytest.raises(\nE   Failed: DID NOT RAISE ValueError\n______________ TestGEXF.test_round_trip_mixed_type_int_to_string ______________\nnetworkx\\readwrite\\tests\\test_gexf.py:632: in test_round_trip_mixed_type_int_to_string\n    with pytest.raises(\nE   Failed: DID NOT RAISE ValueError\n=========================== short test summary info ===========================\nFAILED networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_float_to_string - Failed: DID NOT RAISE ValueError\nFAILED networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_int_to_string - Failed: DID NOT RAISE ValueError\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.15,
+      "counts": {
+        "passed": 28,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_float_to_string",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_int_to_string",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a453c96a37-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.75,
+      "counts": {
+        "passed": 30,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a453c96a37-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.75,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_float_to_string",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        },
+        {
+          "nodeid": "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_int_to_string",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_float_to_string",
+        "networkx/readwrite/tests/test_gexf.py::TestGEXF::test_round_trip_mixed_type_int_to_string"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a453c96a37-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:02:13",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

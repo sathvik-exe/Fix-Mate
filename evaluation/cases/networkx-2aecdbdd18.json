@@ -1,0 +1,256 @@
+{
+  "id": "networkx-2aecdbdd18",
+  "repo": "networkx",
+  "fix_commit": "2aecdbdd18210c38dc2b9fe32da3825bf30a3c33",
+  "parent_commit": "139259c6c5479b35ddde9318203ae715b25a3192",
+  "date": "2026-08-04",
+  "subject": "BUG: reverse the map returned by vf2pp functions (#8813)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/vf2pp.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_common.py",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_SG]",
+    "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_mono]",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestDiGraphISOVF2pp::test_wikipedia_graph",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph1_same_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph2_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph3_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph4_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph5_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph1_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph2_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph3_different_labels",
+    "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph4_different_labels"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/vf2pp.py b/networkx/algorithms/isomorphism/vf2pp.py\nindex 6f96020eb..26f464c47 100644\n--- a/networkx/algorithms/isomorphism/vf2pp.py\n+++ b/networkx/algorithms/isomorphism/vf2pp.py\n@@ -18,14 +18,14 @@ is isomorphic to an induced subgraph of the other graph.\n `vf2pp_subgraph_isomorphism`: obtain the node isomorphism mapping between a\n specified graph and any induced subgraph of the other graph, if possible.\n `vf2pp_all_subgraph_isomorphisms`: generate all possible isomorphism mappings\n-between the specified induced subgraph and the graph.\n+between the full graph and the specified induced subgraph.\n \n-`vf2pp_is_monomorphic`: check whether two graphs are monomorphic. That is,\n-the node and edge sets of one are subsets of the other's node and edge sets.\n-`vf2pp_monomorphism`: obtain the node monomorphism mapping between a\n-specified graph and any subgraph of the other graph, if possible.\n+`vf2pp_is_monomorphic`: check whether two graphs are monomorphic. That is, the node\n+and edge sets of the subgraph are subsets of the full graph's node and edge sets.\n+`vf2pp_monomorphism`: obtain the node monomorphism mapping from the full graph to\n+the specified subgraph if possible.\n `vf2pp_all_monomorphisms`: generate all possible monomorphism mappings\n-between the specified subgraph and the graph.\n+between the graph and the specified subgraph.\n \n Introduction\n ------------\n@@ -112,7 +112,7 @@ because not all induced edges need to be mapped to.\n >>> nx.vf2pp_is_monomorphic(FG, SG, node_label=None)\n True\n >>> map = nx.vf2pp_monomorphism(FG, SG, node_label=None)\n->>> map == {1: 0, 2: 1, 0: 3, 3: 2}\n+>>> map == {1: 2, 2: 3, 0: 1, 3: 0}\n True\n \n With node labels:\n@@ -183,7 +183,7 @@ _StateInfo = collections.namedtuple(\n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_isomorphism(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Return an isomorphic mapping between `SG` and `FG` if it exists.\n+    \"\"\"Return an isomorphic mapping between `FG` and `SG` if it exists.\n \n     Parameters\n     ----------\n@@ -245,7 +245,7 @@ def vf2pp_is_isomorphic(FG, SG, node_label=None, default_label=None):\n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_all_isomorphisms(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Yields all the possible mappings between SG and FG.\n+    \"\"\"Yields all the possible mappings between FG and SG.\n \n     Parameters\n     ----------\n@@ -265,14 +265,14 @@ def vf2pp_all_isomorphisms(FG, SG, node_label=None, default_label=None):\n     Yields\n     ------\n     dict\n-        Isomorphic mapping between the nodes in `SG` and `FG`.\n+        Isomorphic mapping between the nodes in `FG` and `SG`.\n     \"\"\"\n     yield from _all_morphisms(FG, SG, node_label, default_label, PT=\"ISO\")\n \n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_subgraph_isomorphism(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Return an isomorphic mapping between nodes of `SG` and `FG` if it exists.\n+    \"\"\"Return an isomorphic mapping between nodes of `FG` and `SG` if it exists.\n \n     Parameters\n     ----------\n@@ -335,7 +335,7 @@ def vf2pp_subgraph_is_isomorphic(FG, SG, node_label=None, default_label=None):\n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_all_subgraph_isomorphisms(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Yields all the possible subgraph isomorphisms between SG and FG.\n+    \"\"\"Yields all the possible subgraph isomorphisms between FG and SG.\n \n     Parameters\n     ----------\n@@ -362,7 +362,7 @@ def vf2pp_all_subgraph_isomorphisms(FG, SG, node_label=None, default_label=None)\n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_monomorphism(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Return a monomorphic mapping between `SG` and `FG` if it exists.\n+    \"\"\"Return a monomorphic mapping between `FG` and `SG` if it exists.\n \n     Parameters\n     ----------\n@@ -424,13 +424,12 @@ def vf2pp_is_monomorphic(FG, SG, node_label=None, default_label=None):\n \n @nx._dispatchable(graphs={\"FG\": 0, \"SG\": 1}, node_attrs={\"node_label\": \"default_label\"})\n def vf2pp_all_monomorphisms(FG, SG, node_label=None, default_label=None):\n-    \"\"\"Yields all the possible monomorphisms between nodes of SG and FG.\n+    \"\"\"Yields all the possible monomorphisms between nodes of FG and SG.\n \n-    A monomorphism means that edges between two nodes in SG must connect the\n-    image nodes of those two nodes in FG, but that edges in FG do not have\n-    to have pre-image edges in SG. The mapping is injective not bijective.\n-    The mapped nodes have to maintain the SG connections, but not the SG\n-    disconnections. Maintaining edges and non-edges is provided by the\n+    A monomorphism is an injective version of an isomorphism. If two nodes in SG\n+    are connected by an edge, the pre-image nodes in FG must also be connected.\n+    But two mapped nodes connected by an edge in FG may not have an edge in SG.\n+    Maintaining both edges and non-edges (an induced subgraph) is provided by\n     subgraph isomorphism functions.\n \n     Parameters\n@@ -451,7 +450,7 @@ def vf2pp_all_monomorphisms(FG, SG, node_label=None, default_label=None):\n     Yields\n     ------\n     dict\n-        Isomorphic mapping between the nodes in `SG` and `FG`.\n+        Isomorphic mapping of the nodes in `FG` to nodes in `SG`.\n     \"\"\"\n     yield from _all_morphisms(FG, SG, node_label, default_label, PT=\"MONO\")\n \n@@ -547,10 +546,10 @@ def _all_morphisms(FG, SG, node_label, default_label, PT):\n \n         if _feasibility(current_node, candidate, graph_info, state_info):\n             # Yield mapping if extended to all SG\n-            if len(mapping) == SG.number_of_nodes() - 1:\n-                cp_mapping = mapping.copy()\n-                cp_mapping[current_node] = candidate\n-                yield cp_mapping\n+            if len(rev_map) == SG.number_of_nodes() - 1:\n+                cp_rev_map = rev_map.copy()\n+                cp_rev_map[candidate] = current_node\n+                yield cp_rev_map\n                 continue\n \n             # Feasibility rules pass, so extend the mapping and update Tinout\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "_all_morphisms",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_all_isomorphisms",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_all_monomorphisms",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_all_subgraph_isomorphisms",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_isomorphism",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_monomorphism",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/vf2pp.py",
+      "qualname": "vf2pp_subgraph_isomorphism",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFFFFFFFFFFFF                                                            [100%]\n================================== FAILURES ===================================\n________________________ test_graph_input_order[vf2pp] ________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:515: in test_graph_input_order\n    assert list(morphism(G, H)) == [dict(zip(G, H))]\nE   AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\nE     \nE     At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE           {\nE     -         'e': 0,\nE     ?            ---\nE     +         0: 'e',\nE     ?        +++\nE     -         'h': 1,\nE     -         'a': 2,\nE     -         'b': 3,\nE     -         'c': 4,\nE     -         'd': 5,\nE     ?            ---\nE     +         5: 'd',\nE     ?        +++\nE     -         'f': 6,\nE     ?            ---\nE     +         6: 'f',\nE     ?        +++\nE     +         1: 'h',\nE     +         4: 'c',\nE     -         'g': 7,\nE     ?            ---\nE     +         7: 'g',\nE     ?        +++\nE     +         3: 'b',\nE     +         2: 'a',\nE           },\nE       ]\n______________________ test_graph_input_order[vf2pp_SG] _______________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:515: in test_graph_input_order\n    assert list(morphism(G, H)) == [dict(zip(G, H))]\nE   AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\nE     \nE     At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE           {\nE     -         'e': 0,\nE     ?            ---\nE     +         0: 'e',\nE     ?        +++\nE     -         'h': 1,\nE     -         'a': 2,\nE     -         'b': 3,\nE     -         'c': 4,\nE     -         'd': 5,\nE     ?            ---\nE     +         5: 'd',\nE     ?        +++\nE     -         'f': 6,\nE     ?            ---\nE     +         6: 'f',\nE     ?        +++\nE     +         1: 'h',\nE     +         4: 'c',\nE     -         'g': 7,\nE     ?            ---\nE     +         7: 'g',\nE     ?        +++\nE     +         3: 'b',\nE     +         2: 'a',\nE           },\nE       ]\n_____________________ test_graph_input_order[vf2pp_mono] ______________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_common.py:515: in test_graph_input_order\n    assert list(morphism(G, H)) == [dict(zip(G, H))]\nE   AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\nE     \nE     At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE           {\nE     -         'e': 0,\nE     ?            ---\nE     +         0: 'e',\nE     ?        +++\nE     -         'h': 1,\nE     -         'a': 2,\nE     -         'b': 3,\nE     -         'c': 4,\nE     -         'd': 5,\nE     ?            ---\nE     +         5: 'd',\nE     ?        +++\nE     -         'f': 6,\nE     ?            ---\nE     +         6: 'f',\nE     ?        +++\nE     +         1: 'h',\nE     +         4: 'c',\nE     -         'g': 7,\nE     ?            ---\nE     +         7: 'g',\nE     ?        +++\nE     +         3: 'b',\nE     +         2: 'a',\nE           },\nE       ]\n__________________ TestDiGraphISOVF2pp.test_wikipedia_graph ___________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:1618: in test_wikipedia_graph\n    assert vf2pp_isomorphism(FG, SG) == mapped\nE   AssertionError: assert {'d': 3, 'j':..., 'i': 4, ...} == {1: 'a', 2: '..., 4: 'i', ...}\nE     \nE     Left contains 8 more items:\nE     {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': \n... [4576 characters omitted] ...\n'l': 3,\nE     +     'h': 8,\nE     +     'j': 4,\nE     +     'i': 6,\nE     +     'm': 2,\nE     +     'f': 9,\nE     +     'k': 5,\nE     +     'n': 1,\nE     +     'g': 7,\nE     +     'a': 11,\nE     +     'd': 12,\nE     +     'e': 13,\nE     +     'b': 10,\nE       }\n____________ TestGraphISOVF2pp.test_custom_graph5_different_labels ____________\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:635: in test_custom_graph5_different_labels\n    assert vf2pp_isomorphism(FG, SG, node_label=\"label\") == mapped\nE   AssertionError: assert {'d': 3, 'h':..., 'j': 7, ...} == {1: 'a', 2: '..., 4: 'i', ...}\nE     \nE     Left contains 8 more items:\nE     {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\nE     Right contains 8 more items:\nE     {1: 'a', 2: 'h', 3: 'd', 4: 'i', 5: 'g', 6: 'b', 7: 'j', 8: 'c'}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     1: 'a',\nE     -     2: 'h',\nE     -     3: 'd',\nE     -     4: 'i',\nE     -     5: 'g',\nE     -     6: 'b',\nE     -     7: 'j',\nE     -     8: 'c',\nE     +     'd': 3,\nE     +     'h': 2,\nE     +     'i': 4,\nE     +     'j': 7,\nE     +     'a': 1,\nE     +     'b': 6,\nE     +     'c': 8,\nE     +     'g': 5,\nE       }\n_______ TestMultiGraphISOVF2pp.test_custom_multigraph1_different_labels _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:798: in test_custom_multigraph1_different_labels\n    assert m == mapped\nE   AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\nE     \nE     Left contains 6 more items:\nE     {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\nE     Right contains 6 more items:\nE     {1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'Z', 6: 'E'}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     1: 'A',\nE     -     2: 'B',\nE     -     3: 'C',\nE     -     4: 'D',\nE     -     5: 'Z',\nE     -     6: 'E',\nE     +     'A': 1,\nE     +     'B': 2,\nE     +     'C': 3,\nE     +     'D': 4,\nE     +     'Z': 5,\nE     +     'E': 6,\nE       }\n_______ TestMultiGraphISOVF2pp.test_custom_multigraph2_different_labels _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:924: in test_custom_multigraph2_different_labels\n    assert m == mapped\nE   AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\nE     \nE     Left contains 7 more items:\nE     {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5}\nE     Right contains 7 more items:\nE     {1: 'A', 2: 'C', 3: 'D', 4: 'E', 5: 'G', 6: 'F', 7: 'B'}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     1: 'A',\nE     -     2: 'C',\nE     -     3: 'D',\nE     -     4: 'E',\nE     -     5: 'G',\nE     -     7: 'B',\nE     -     6: 'F',\nE     +     'C': 2,\nE     +     'E': 4,\nE     +     'D': 3,\nE     +     'A': 1,\nE     +     'B': 7,\nE     +     'G': 5,\nE     +     'F': 6,\nE       }\n_______ TestMultiGraphISOVF2pp.test_custom_multigraph3_different_labels _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:1145: in test_custom_multigraph3_different_labels\n    assert m == mapped\nE   assert {6: 4, 7: 3, 3: 5, 4: 9, ...} == {1: 9, 2: 8, 3: 7, 4: 6, ...}\nE     \nE     Differing items:\nE     {1: 7} != {1: 9}\nE     {2: 6} != {2: 8}\nE     {3: 5} != {3: 7}\nE     {4: 9} != {4: 6}\nE     {5: 8} != {5: 3}\nE     {6: 4} != {6: 2}\nE     {7: 3} != {7: 1}\nE     {8: 2} != {8: 5}\nE     {9: 1} != {9: 4}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     1: 9,\nE     -     2: 8,\nE     -     3: 7,\nE     -     4: 6,\nE     -     5: 3,\nE     -     8: 5,\nE     -     9: 4,\nE     ?     ^\nE     +     6: 4,\nE     ?     ^\nE     -     7: 1,\nE     ?        ^\nE     +     7: 3,\nE     ?        ^\nE     -     6: 2,\nE     ?     ^  ^\nE     +     3: 5,\nE     ?     ^  ^\nE     +     4: 9,\nE     +     1: 7,\nE     +     8: 2,\nE     +     5: 8,\nE     +     2: 6,\nE     +     9: 1,\nE       }\n_______ TestMultiGraphISOVF2pp.test_custom_multigraph4_different_labels _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_vf2pp.py:1370: in test_custom_multigraph4_different_labels\n    assert m == mapped\nE   AssertionError: assert {'f': 9, 'h':..., 'l': 3, ...} == {1: 'n', 2: '..., 4: 'j', ...}\nE     \nE     Left contains 13 more items:\nE     {'a': 11,\nE      'b': 10,\nE      'd': 12,\nE      'e': 13,\nE      'f': 9,\nE      'g': 7,\nE      'h': 8,\nE      'i': 6,\nE      'j': 4,\nE      'k': 5,\nE      'l': 3,\nE      'm': 2,\nE      'n': 1}\nE     Right contains 13 more items:\nE     {1: 'n',\nE      2: 'm',\nE      3: 'l',\nE      4: 'j',\nE      5: 'k',\nE      6: 'i',\nE      7: 'g',\nE      8: 'h',\nE      9: 'f',\nE      10: 'b',\nE      11: 'a',\nE      12: 'd',\nE      13: 'e'}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE     -     1: 'n',\nE     -     2: 'm',\nE     -     3: 'l',\nE     -     4: 'j',\nE     -     5: 'k',\nE     -     6: 'i',\nE     -     7: 'g',\nE     -     8: 'h',\nE     -     9: 'f',\nE     -     10: 'b',\nE     -     11: 'a',\nE     -     12: 'd',\nE     -     13: 'e',\nE     +     'f': 9,\nE     +     'h': 8,\nE     +     'k': 5,\nE     +     'l': 3,\nE     +     'j': 4,\nE     +     'g': 7,\nE     +     'i': 6,\nE     +     'm': 2,\nE     +     'n': 1,\nE     +     'a': 11,\nE     +     'd': 12,\nE     +     'e': 13,\nE     +     'b': 10,\nE       }\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp] - AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n  -         'e': 0,\n  ?            ---\n  +         0: 'e',\n  ?        +++\n  -         'h': 1,\n  -         'a': 2,\n  -         'b': 3,\n  -         'c': 4,\n  -         'd': 5,\n  ?            ---\n  +         5: 'd',\n  ?        +++\n  -         'f': 6,\n  ?            ---\n  +         6: 'f',\n  ?        +++\n  +         1: 'h',\n  +         4: 'c',\n  -         'g': 7,\n  ?            ---\n  +         7: 'g',\n  ?        +++\n  +         3: 'b',\n  +         2: 'a',\n        },\n    ]\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_SG] - AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n  -         'e': 0,\n  ?            ---\n  +         0: 'e',\n  ?        +++\n  -         'h': 1,\n  -         'a': 2,\n  -         'b': 3,\n  -         'c': 4,\n  -         'd': 5,\n  ?            ---\n  +         5: 'd',\n  ?        +++\n  -         'f': 6,\n  ?            ---\n  +         6: 'f',\n  ?        +++\n  +         1: 'h',\n  +         4: 'c',\n  -         'g': 7,\n  ?            ---\n  +         7: 'g',\n  ?        +++\n  +         3: 'b',\n  +         2: 'a',\n        },\n    ]\nFAILED networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_mono] - AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': 2, 'b': 3, 'c': 4, 'd': 5, 'f': 6, 'g': 7}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n  -         'e': 0,\n  ?            ---\n  +         0: 'e',\n  ?        +++\n  -         'h': 1,\n  -         'a': 2,\n  -         'b': 3,\n  -         'c': 4,\n  -         'd': 5,\n  ?            ---\n  +         5: 'd',\n  ?        +++\n  -         'f': 6,\n  ?            ---\n  +         6: 'f',\n  ?        +++\n  +         1: 'h',\n  +         4: 'c',\n  -         'g': 7,\n  ?            ---\n  +         7: 'g',\n  ?        +++\n  +         3: 'b',\n  +         2: 'a',\n        },\n    ]\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestDiGraphISOVF2pp::test_wikipedia_graph - AssertionError: assert {'d': 3, 'j':..., 'i': 4, ...} == {1: 'a', 2: '..., 4: 'i', ...}\n  \n  Left contains 8 more items:\n  {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\n  Right contains 8 more items:\n  {1: 'a', 2: 'h', 3: 'd', 4: 'i', 5: 'g', 6: 'b', 7: 'j', 8: 'c'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'a',\n  -     2: 'h',\n  -     3: 'd',\n  -     4: 'i',\n  -     5: 'g',\n  -     6: 'b',\n  -     7: 'j',\n  -     8: 'c',\n  +     'd': 3,\n  +     'j': 7,\n  +     'h': 2,\n  +     'i': 4,\n  +     'c': 8,\n  +     'b': 6,\n  +     'a': 1,\n  +     'g': 5,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph1_same_labels - AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more items:\n  {1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'Z', 6: 'E'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'A',\n  -     2: 'B',\n  -     3: 'C',\n  -     4: 'D',\n  -     5: 'Z',\n  -     6: 'E',\n  +     'A': 1,\n  +     'B': 2,\n  +     'C': 3,\n  +     'D': 4,\n  +     'Z': 5,\n  +     'E': 6,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph2_different_labels - AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\n  \n  Left contains 8 more items:\n  {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5, 'Z': 0}\n  Right contains 8 more items:\n  {0: 'Z', 1: 'A', 2: 'C', 3: 'D', 4: 'E', 5: 'G', 6: 'F', 7: 'B'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'A',\n  -     2: 'C',\n  -     3: 'D',\n  -     4: 'E',\n  -     5: 'G',\n  -     7: 'B',\n  -     6: 'F',\n  -     0: 'Z',\n  +     'C': 2,\n  +     'E': 4,\n  +     'D': 3,\n  +     'A': 1,\n  +     'B': 7,\n  +     'G': 5,\n  +     'F': 6,\n  +     'Z': 0,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph3_different_labels - assert {3: 5, 6: 4, 8: 2, 5: 8, ...} == {1: 9, 2: 8, 3: 7, 4: 6, ...}\n  \n  Differing items:\n  {1: 7} != {1: 9}\n  {2: 6} != {2: 8}\n  {3: 5} != {3: 7}\n  {4: 9} != {4: 6}\n  {5: 8} != {5: 3}\n  {6: 4} != {6: 2}\n  {7: 3} != {7: 1}\n  {8: 2} != {8: 5}\n  {9: 1} != {9: 4}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 9,\n  -     2: 8,\n  -     3: 7,\n  ?        ^\n  +     3: 5,\n  ?        ^\n  -     4: 6,\n  -     5: 3,\n  -     8: 5,\n  -     9: 4,\n  ?     ^\n  +     6: 4,\n  ?     ^\n  -     7: 1,\n  -     6: 2,\n  ?     ^\n  +     8: 2,\n  ?     ^\n  +     5: 8,\n  +     2: 6,\n  +     7: 3,\n  +     9: 1,\n  +     1: 7,\n  +     4: 9,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph4_different_labels - AssertionError: assert {'l': 3, 'h':..., 'i': 6, ...} == {1: 'n', 2: '..., 4: 'j', ...}\n  \n  Left contains 13 more items:\n  {'a': 11,\n   'b': 10,\n   'd': 12,\n   'e': 13,\n   'f': 9,\n   'g': 7,\n   'h': 8,\n   'i': 6,\n   'j': 4,\n   'k': 5,\n   'l': 3,\n   'm': 2,\n   'n': 1}\n  Right contains 13 more items:\n  {1: 'n',\n   2: 'm',\n   3: 'l',\n   4: 'j',\n   5: 'k',\n   6: 'i',\n   7: 'g',\n   8: 'h',\n   9: 'f',\n   10: 'b',\n   11: 'a',\n   12: 'd',\n   13: 'e'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'n',\n  -     2: 'm',\n  -     3: 'l',\n  -     4: 'j',\n  -     5: 'k',\n  -     6: 'i',\n  -     7: 'g',\n  -     8: 'h',\n  -     9: 'f',\n  -     10: 'b',\n  -     11: 'a',\n  -     12: 'd',\n  -     13: 'e',\n  +     'l': 3,\n  +     'h': 8,\n  +     'j': 4,\n  +     'i': 6,\n  +     'm': 2,\n  +     'f': 9,\n  +     'k': 5,\n  +     'n': 1,\n  +     'g': 7,\n  +     'a': 11,\n  +     'd': 12,\n  +     'e': 13,\n  +     'b': 10,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph5_different_labels - AssertionError: assert {'d': 3, 'h':..., 'j': 7, ...} == {1: 'a', 2: '..., 4: 'i', ...}\n  \n  Left contains 8 more items:\n  {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\n  Right contains 8 more items:\n  {1: 'a', 2: 'h', 3: 'd', 4: 'i', 5: 'g', 6: 'b', 7: 'j', 8: 'c'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'a',\n  -     2: 'h',\n  -     3: 'd',\n  -     4: 'i',\n  -     5: 'g',\n  -     6: 'b',\n  -     7: 'j',\n  -     8: 'c',\n  +     'd': 3,\n  +     'h': 2,\n  +     'i': 4,\n  +     'j': 7,\n  +     'a': 1,\n  +     'b': 6,\n  +     'c': 8,\n  +     'g': 5,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph1_different_labels - AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more items:\n  {1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'Z', 6: 'E'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'A',\n  -     2: 'B',\n  -     3: 'C',\n  -     4: 'D',\n  -     5: 'Z',\n  -     6: 'E',\n  +     'A': 1,\n  +     'B': 2,\n  +     'C': 3,\n  +     'D': 4,\n  +     'Z': 5,\n  +     'E': 6,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph2_different_labels - AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\n  \n  Left contains 7 more items:\n  {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5}\n  Right contains 7 more items:\n  {1: 'A', 2: 'C', 3: 'D', 4: 'E', 5: 'G', 6: 'F', 7: 'B'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'A',\n  -     2: 'C',\n  -     3: 'D',\n  -     4: 'E',\n  -     5: 'G',\n  -     7: 'B',\n  -     6: 'F',\n  +     'C': 2,\n  +     'E': 4,\n  +     'D': 3,\n  +     'A': 1,\n  +     'B': 7,\n  +     'G': 5,\n  +     'F': 6,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph3_different_labels - assert {6: 4, 7: 3, 3: 5, 4: 9, ...} == {1: 9, 2: 8, 3: 7, 4: 6, ...}\n  \n  Differing items:\n  {1: 7} != {1: 9}\n  {2: 6} != {2: 8}\n  {3: 5} != {3: 7}\n  {4: 9} != {4: 6}\n  {5: 8} != {5: 3}\n  {6: 4} != {6: 2}\n  {7: 3} != {7: 1}\n  {8: 2} != {8: 5}\n  {9: 1} != {9: 4}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 9,\n  -     2: 8,\n  -     3: 7,\n  -     4: 6,\n  -     5: 3,\n  -     8: 5,\n  -     9: 4,\n  ?     ^\n  +     6: 4,\n  ?     ^\n  -     7: 1,\n  ?        ^\n  +     7: 3,\n  ?        ^\n  -     6: 2,\n  ?     ^  ^\n  +     3: 5,\n  ?     ^  ^\n  +     4: 9,\n  +     1: 7,\n  +     8: 2,\n  +     5: 8,\n  +     2: 6,\n  +     9: 1,\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph4_different_labels - AssertionError: assert {'f': 9, 'h':..., 'l': 3, ...} == {1: 'n', 2: '..., 4: 'j', ...}\n  \n  Left contains 13 more items:\n  {'a': 11,\n   'b': 10,\n   'd': 12,\n   'e': 13,\n   'f': 9,\n   'g': 7,\n   'h': 8,\n   'i': 6,\n   'j': 4,\n   'k': 5,\n   'l': 3,\n   'm': 2,\n   'n': 1}\n  Right contains 13 more items:\n  {1: 'n',\n   2: 'm',\n   3: 'l',\n   4: 'j',\n   5: 'k',\n   6: 'i',\n   7: 'g',\n   8: 'h',\n   9: 'f',\n   10: 'b',\n   11: 'a',\n   12: 'd',\n   13: 'e'}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n  -     1: 'n',\n  -     2: 'm',\n  -     3: 'l',\n  -     4: 'j',\n  -     5: 'k',\n  -     6: 'i',\n  -     7: 'g',\n  -     8: 'h',\n  -     9: 'f',\n  -     10: 'b',\n  -     11: 'a',\n  -     12: 'd',\n  -     13: 'e',\n  +     'f': 9,\n  +     'h': 8,\n  +     'k': 5,\n  +     'l': 3,\n  +     'j': 4,\n  +     'g': 7,\n  +     'i': 6,\n  +     'm': 2,\n  +     'n': 1,\n  +     'a': 11,\n  +     'd': 12,\n  +     'e': 13,\n  +     'b': 10,\n    }\n13 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 28.03,
+      "counts": {
+        "passed": 1014,
+        "failed": 13,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 961,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_SG]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_mono]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph1_same_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more item"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph2_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\n  \n  Left contains 8 more items:\n  {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5, 'Z': 0}\n  Right cont"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph3_different_labels",
+          "outcome": "failed",
+          "message": "assert {3: 5, 6: 4, 8: 2, 5: 8, ...} == {1: 9, 2: 8, 3: 7, 4: 6, ...}\n  \n  Differing items:\n  {1: 7} != {1: 9}\n  {2: 6} != {2: 8}\n  {3: 5} != {3: 7}\n  {4: 9} != {4: 6}\n  {5: 8} != {5: 3}\n  {6: 4} != {"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph4_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'l': 3, 'h':..., 'i': 6, ...} == {1: 'n', 2: '..., 4: 'j', ...}\n  \n  Left contains 13 more items:\n  {'a': 11,\n   'b': 10,\n   'd': 12,\n   'e': 13,\n   'f': 9,\n   'g': 7,\n   'h': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph5_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'d': 3, 'h':..., 'j': 7, ...} == {1: 'a', 2: '..., 4: 'i', ...}\n  \n  Left contains 8 more items:\n  {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\n  Right cont"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph1_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more item"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph2_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\n  \n  Left contains 7 more items:\n  {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5}\n  Right contains 7 m"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2aecdbdd18-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 32.87,
+      "counts": {
+        "passed": 1027,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 961,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2aecdbdd18-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.69,
+      "counts": {
+        "passed": 0,
+        "failed": 13,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_SG]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_mono]",
+          "outcome": "failed",
+          "message": "AssertionError: assert [{0: 'e', 5: ... 1: 'h', ...}] == [{'e': 0, 'h'... 'b': 3, ...}]\n  \n  At index 0 diff: {0: 'e', 5: 'd', 6: 'f', 1: 'h', 4: 'c', 7: 'g', 3: 'b', 2: 'a'} != {'e': 0, 'h': 1, 'a': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestDiGraphISOVF2pp::test_wikipedia_graph",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'d': 3, 'j':..., 'i': 4, ...} == {1: 'a', 2: '..., 4: 'i', ...}\n  \n  Left contains 8 more items:\n  {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\n  Right cont"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph1_same_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more item"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph2_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'C': 2, 'E':..., 'A': 1, ...} == {1: 'A', 2: '..., 4: 'E', ...}\n  \n  Left contains 8 more items:\n  {'A': 1, 'B': 7, 'C': 2, 'D': 3, 'E': 4, 'F': 6, 'G': 5, 'Z': 0}\n  Right cont"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph3_different_labels",
+          "outcome": "failed",
+          "message": "assert {3: 5, 6: 4, 8: 2, 5: 8, ...} == {1: 9, 2: 8, 3: 7, 4: 6, ...}\n  \n  Differing items:\n  {1: 7} != {1: 9}\n  {2: 6} != {2: 8}\n  {3: 5} != {3: 7}\n  {4: 9} != {4: 6}\n  {5: 8} != {5: 3}\n  {6: 4} != {"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph4_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'l': 3, 'h':..., 'i': 6, ...} == {1: 'n', 2: '..., 4: 'j', ...}\n  \n  Left contains 13 more items:\n  {'a': 11,\n   'b': 10,\n   'd': 12,\n   'e': 13,\n   'f': 9,\n   'g': 7,\n   'h': "
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph5_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'d': 3, 'h':..., 'j': 7, ...} == {1: 'a', 2: '..., 4: 'i', ...}\n  \n  Left contains 8 more items:\n  {'a': 1, 'b': 6, 'c': 8, 'd': 3, 'g': 5, 'h': 2, 'i': 4, 'j': 7}\n  Right cont"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph1_different_labels",
+          "outcome": "failed",
+          "message": "AssertionError: assert {'A': 1, 'B':..., 'D': 4, ...} == {1: 'A', 2: '..., 4: 'D', ...}\n  \n  Left contains 6 more items:\n  {'A': 1, 'B': 2, 'C': 3, 'D': 4, 'E': 6, 'Z': 5}\n  Right contains 6 more item"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_SG]",
+        "networkx/algorithms/isomorphism/tests/test_common.py::test_graph_input_order[vf2pp_mono]",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestDiGraphISOVF2pp::test_wikipedia_graph",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph1_same_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph2_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph3_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph4_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestGraphISOVF2pp::test_custom_graph5_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph1_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph2_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph3_different_labels",
+        "networkx/algorithms/isomorphism/tests/test_vf2pp.py::TestMultiGraphISOVF2pp::test_custom_multigraph4_different_labels"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2aecdbdd18-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:59:33",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "networkx-c94928ed94",
+  "repo": "networkx",
+  "fix_commit": "c94928ed94899033126c9d47f797a1f698584b20",
+  "parent_commit": "9ec50e847776e430f7957475ac52cbdceb462bf7",
+  "date": "2026-09-11",
+  "subject": "fix: handle empty candidate sets in ISMAGS.largest_common_subgraph (#8890)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/ismags.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_ismags.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_color_mismatches",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_empty_graphs"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/ismags.py b/networkx/algorithms/isomorphism/ismags.py\nindex 58de225bb..7e5059d98 100644\n--- a/networkx/algorithms/isomorphism/ismags.py\n+++ b/networkx/algorithms/isomorphism/ismags.py\n@@ -836,13 +836,15 @@ class ISMAGS:\n \n         candidate_sets = self._get_node_color_candidate_sets(MONO_fits=operator.eq)\n \n-        if any(candidate_sets.values()):\n+        # ensure that some subgraph node has a candidate graph node\n+        if any(all(constraint) for constraint in candidate_sets.values()):\n             relevant_parts = self._sgn_partition[: self.N_node_colors]\n             to_be_mapped = {frozenset(n for p in relevant_parts for n in p)}\n             yield from self._largest_common_subgraph(\n                 candidate_sets, constraints, to_be_mapped\n             )\n         else:\n+            # No subgraph node matches with any graph node: no common subgraph\n             return\n \n     def analyze_subgraph_symmetry(self):\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS.largest_common_subgraph",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n______ TestLargestCommonSubgraph.test_largest_subgraph_color_mismatches _______\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:545: in test_largest_subgraph_color_mismatches\n    assert list(ismags.largest_common_subgraph()) == []\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\isomorphism\\ismags.py:842: in largest_common_subgraph\n    yield from self._largest_common_subgraph(\nnetworkx\\algorithms\\isomorphism\\ismags.py:1292: in _largest_common_subgraph\n    next_sgn = min(nodes, key=lambda n: min(len(x) for x in candidates[n]))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: min() iterable argument is empty\n________ TestLargestCommonSubgraph.test_largest_subgraph_empty_graphs _________\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:528: in test_largest_subgraph_empty_graphs\n    assert list(ismags.largest_common_subgraph()) == []\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\isomorphism\\ismags.py:842: in largest_common_subgraph\n    yield from self._largest_common_subgraph(\nnetworkx\\algorithms\\isomorphism\\ismags.py:1292: in _largest_common_subgraph\n    next_sgn = min(nodes, key=lambda n: min(len(x) for x in candidates[n]))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   ValueError: min() iterable argument is empty\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_color_mismatches - ValueError: min() iterable argument is empty\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_empty_graphs - ValueError: min() iterable argument is empty\n2 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.81,
+      "counts": {
+        "passed": 104,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_empty_graphs",
+          "outcome": "failed",
+          "message": "ValueError: min() iterable argument is empty"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_color_mismatches",
+          "outcome": "failed",
+          "message": "ValueError: min() iterable argument is empty"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c94928ed94-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.89,
+      "counts": {
+        "passed": 106,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c94928ed94-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.37,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_color_mismatches",
+          "outcome": "failed",
+          "message": "ValueError: min() iterable argument is empty"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_empty_graphs",
+          "outcome": "failed",
+          "message": "ValueError: min() iterable argument is empty"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_color_mismatches",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestLargestCommonSubgraph::test_largest_subgraph_empty_graphs"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\c94928ed94-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:54:26",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

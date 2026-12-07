@@ -1,0 +1,160 @@
+{
+  "id": "networkx-d6350c95ad",
+  "repo": "networkx",
+  "fix_commit": "d6350c95ad9e6793491fdf0fc93ae5dc21b1a597",
+  "parent_commit": "9ffe0addc945d72c1cf4fc9a269e9a6442e75344",
+  "date": "2025-02-05",
+  "subject": "DEP: Raise an exception for k_core functions with multigraphs. (#7831)",
+  "source_files": [
+    "networkx/algorithms/core.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_core.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_core.py::TestCore::test_k_core_multigraph",
+    "networkx/algorithms/tests/test_core.py::TestCore::test_k_corona_multigraph",
+    "networkx/algorithms/tests/test_core.py::TestCore::test_k_crust_multigraph",
+    "networkx/algorithms/tests/test_core.py::TestCore::test_k_shell_multigraph"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/core.py b/networkx/algorithms/core.py\nindex 6acfb4995..fec26ec98 100644\n--- a/networkx/algorithms/core.py\n+++ b/networkx/algorithms/core.py\n@@ -149,15 +149,13 @@ def _core_subgraph(G, k_filter, k=None, core=None):\n     return G.subgraph(nodes).copy()\n \n \n+@nx.utils.not_implemented_for(\"multigraph\")\n @nx._dispatchable(preserve_all_attrs=True, returns_graph=True)\n def k_core(G, k=None, core_number=None):\n     \"\"\"Returns the k-core of G.\n \n     A k-core is a maximal subgraph that contains nodes of degree `k` or more.\n \n-    .. deprecated:: 3.3\n-       `k_core` will not accept `MultiGraph` objects in version 3.5.\n-\n     Parameters\n     ----------\n     G : NetworkX graph\n@@ -206,25 +204,13 @@ def k_core(G, k=None, core_number=None):\n        https://arxiv.org/abs/cs.DS/0310049\n     \"\"\"\n \n-    import warnings\n-\n-    if G.is_multigraph():\n-        warnings.warn(\n-            (\n-                \"\\n\\n`k_core` will not accept `MultiGraph` objects in version 3.5.\\n\"\n-                \"Convert it to an undirected graph instead, using::\\n\\n\"\n-                \"\\tG = nx.Graph(G)\\n\"\n-            ),\n-            category=DeprecationWarning,\n-            stacklevel=5,\n-        )\n-\n     def k_filter(v, k, c):\n         return c[v] >= k\n \n     return _core_subgraph(G, k_filter, k, core_number)\n \n \n+@nx.utils.not_implemented_for(\"multigraph\")\n @nx._dispatchable(preserve_all_attrs=True, returns_graph=True)\n def k_shell(G, k=None, core_number=None):\n     \"\"\"Returns the k-shell of G.\n@@ -232,9 +218,6 @@ def k_shell(G, k=None, core_number=None):\n     The k-shell is the subgraph induced by nodes with core number k.\n     That is, nodes in the k-core that are not in the (k+1)-core.\n \n-    .. deprecated:: 3.3\n-       `k_shell` will not accept `MultiGraph` objects in version 3.5.\n-\n     Parameters\n     ----------\n     G : NetworkX graph\n@@ -288,25 +271,13 @@ def k_shell(G, k=None, core_number=None):\n        http://www.pnas.org/content/104/27/11150.full\n     \"\"\"\n \n-    import warnings\n-\n-    if G.is_multigraph():\n-        warnings.warn(\n-            (\n-                \"\\n\\n`k_shell` will not accept `MultiGraph` objects in version 3.5.\\n\"\n-                \"Convert it to an undirected graph instead, using::\\n\\n\"\n-                \"\\tG = nx.Graph(G)\\n\"\n-            ),\n-            category=DeprecationWarning,\n-            stacklevel=5,\n-        )\n-\n     def k_filter(v, k, c):\n         return c[v] == k\n \n     return _core_subgraph(G, k_filter, k, core_number)\n \n \n+@nx.utils.not_implemented_for(\"multigraph\")\n @nx._dispatchable(preserve_all_attrs=True, returns_graph=True)\n def k_crust(G, k=None, core_number=None):\n     \"\"\"Returns the k-crust of G.\n@@ -314,9 +285,6 @@ def k_crust(G, k=None, core_number=None):\n     The k-crust is the graph G with the edges of the k-core removed\n     and isolated nodes found after the removal of edges are also removed.\n \n-    .. deprecated:: 3.3\n-       `k_crust` will not accept `MultiGraph` objects in version 3.5.\n-\n     Parameters\n     ----------\n     G : NetworkX graph\n@@ -366,20 +334,6 @@ def k_crust(G, k=None, core_number=None):\n        and Eran Shir, PNAS  July 3, 2007   vol. 104  no. 27  11150-11154\n        http://www.pnas.org/content/104/27/11150.full\n     \"\"\"\n-\n-    import warnings\n-\n-    if G.is_multigraph():\n-        warnings.warn(\n-            (\n-                \"\\n\\n`k_crust` will not accept `MultiGraph` objects in version 3.5.\\n\"\n-                \"Convert it to an undirected graph instead, using::\\n\\n\"\n-                \"\\tG = nx.Graph(G)\\n\"\n-            ),\n-            category=DeprecationWarning,\n-            stacklevel=5,\n-        )\n-\n     # Default for k is one less than in _core_subgraph, so just inline.\n     #    Filter is c[v] <= k\n     if core_number is None:\n@@ -390,6 +344,7 @@ def k_crust(G, k=None, core_number=None):\n     return G.subgraph(nodes).copy()\n \n \n+@nx.utils.not_implemented_for(\"multigraph\")\n @nx._dispatchable(preserve_all_attrs=True, returns_graph=True)\n def k_corona(G, k, core_number=None):\n     \"\"\"Returns the k-corona of G.\n@@ -397,9 +352,6 @@ def k_corona(G, k, core_number=None):\n     The k-corona is the subgraph of nodes in the k-core which have\n     exactly k neighbors in the k-core.\n \n-    .. deprecated:: 3.3\n-       `k_corona` will not accept `MultiGraph` objects in version 3.5.\n-\n     Parameters\n     ----------\n     G : NetworkX graph\n@@ -448,19 +400,6 @@ def k_corona(G, k, core_number=None):\n        http://link.aps.org/doi/10.1103/PhysRevE.73.056101\n     \"\"\"\n \n-    import warnings\n-\n-    if G.is_multigraph():\n-        warnings.warn(\n-            (\n-                \"\\n\\n`k_corona` will not accept `MultiGraph` objects in version 3.5.\\n\"\n-                \"Convert it to an undirected graph instead, using::\\n\\n\"\n-                \"\\tG = nx.Graph(G)\\n\"\n-            ),\n-            category=DeprecationWarning,\n-            stacklevel=5,\n-        )\n-\n     def func(v, k, c):\n         return c[v] == k and k == sum(1 for w in G[v] if c[w] >= k)\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/core.py",
+      "qualname": "k_core",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/core.py",
+      "qualname": "k_corona",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/core.py",
+      "qualname": "k_crust",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/core.py",
+      "qualname": "k_shell",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFFF                                                                     [100%]\n================================== FAILURES ===================================\n_______________________ TestCore.test_k_core_multigraph _______________________\nnetworkx\\algorithms\\tests\\test_core.py:119: in test_k_core_multigraph\n    with pytest.raises(nx.NetworkXNotImplemented):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXNotImplemented\n______________________ TestCore.test_k_corona_multigraph ______________________\nnetworkx\\algorithms\\tests\\test_core.py:178: in test_k_corona_multigraph\n    with pytest.raises(nx.NetworkXNotImplemented):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXNotImplemented\n______________________ TestCore.test_k_crust_multigraph _______________________\nnetworkx\\algorithms\\tests\\test_core.py:140: in test_k_crust_multigraph\n    with pytest.raises(nx.NetworkXNotImplemented):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXNotImplemented\n______________________ TestCore.test_k_shell_multigraph _______________________\nnetworkx\\algorithms\\tests\\test_core.py:161: in test_k_shell_multigraph\n    with pytest.raises(nx.NetworkXNotImplemented):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXNotImplemented\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_core.py::TestCore::test_k_core_multigraph - Failed: DID NOT RAISE NetworkXNotImplemented\nFAILED networkx/algorithms/tests/test_core.py::TestCore::test_k_corona_multigraph - Failed: DID NOT RAISE NetworkXNotImplemented\nFAILED networkx/algorithms/tests/test_core.py::TestCore::test_k_crust_multigraph - Failed: DID NOT RAISE NetworkXNotImplemented\nFAILED networkx/algorithms/tests/test_core.py::TestCore::test_k_shell_multigraph - Failed: DID NOT RAISE NetworkXNotImplemented\n4 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.46,
+      "counts": {
+        "passed": 21,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_core_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_crust_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_shell_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_corona_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_core.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d6350c95ad-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.16,
+      "counts": {
+        "passed": 25,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_core.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d6350c95ad-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.16,
+      "counts": {
+        "passed": 0,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_core_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_corona_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_crust_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_core.py::TestCore::test_k_shell_multigraph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXNotImplemented"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_core.py::TestCore::test_k_core_multigraph",
+        "networkx/algorithms/tests/test_core.py::TestCore::test_k_corona_multigraph",
+        "networkx/algorithms/tests/test_core.py::TestCore::test_k_crust_multigraph",
+        "networkx/algorithms/tests/test_core.py::TestCore::test_k_shell_multigraph"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d6350c95ad-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:10:12",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

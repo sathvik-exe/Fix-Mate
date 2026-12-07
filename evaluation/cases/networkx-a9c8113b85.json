@@ -1,0 +1,109 @@
+{
+  "id": "networkx-a9c8113b85",
+  "repo": "networkx",
+  "fix_commit": "a9c8113b857f66f951800a42862d64db2538ab87",
+  "parent_commit": "6bf5e809983be340c28540198786e706b11f944f",
+  "date": "2026-02-24",
+  "subject": "Fix cost function in min_weighted_dominating_set (#8531)",
+  "source_files": [
+    "networkx/algorithms/approximation/dominating_set.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/approximation/tests/test_dominating_set.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/approximation/tests/test_dominating_set.py::TestMinWeightDominatingSet::test_cost_accounts_for_already_dominated"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/approximation/dominating_set.py b/networkx/algorithms/approximation/dominating_set.py\nindex e568a827f..b9786e8d7 100644\n--- a/networkx/algorithms/approximation/dominating_set.py\n+++ b/networkx/algorithms/approximation/dominating_set.py\n@@ -1,7 +1,7 @@\n \"\"\"Functions for finding node and edge dominating sets.\n \n-A `dominating set`_ for an undirected graph *G* with vertex set *V*\n-and edge set *E* is a subset *D* of *V* such that every vertex not in\n+A `dominating set`_ for an undirected graph *G* with node set *V*\n+and edge set *E* is a subset *D* of *V* such that every node not in\n *D* is adjacent to at least one member of *D*. An `edge dominating set`_\n is a subset *F* of *E* such that every edge not in *F* is\n incident to an endpoint of at least one edge in *F*.\n@@ -48,7 +48,7 @@ def min_weighted_dominating_set(G, weight=None):\n     --------\n     >>> G = nx.Graph([(0, 1), (0, 4), (1, 4), (1, 2), (2, 3), (3, 4), (2, 5)])\n     >>> nx.approximation.min_weighted_dominating_set(G)\n-    {1, 2, 4}\n+    {1, 2}\n \n     Raises\n     ------\n@@ -89,26 +89,31 @@ def min_weighted_dominating_set(G, weight=None):\n \n         \"\"\"\n         v, neighborhood = node_and_neighborhood\n-        return G.nodes[v].get(weight, 1) / len(neighborhood - dom_set)\n-\n-    # This is a set of all vertices not already covered by the\n-    # dominating set.\n-    vertices = set(G)\n-    # This is a dictionary mapping each node to the closed neighborhood\n-    # of that node.\n+        # Use the intersection with uncovered nodes, not just the\n+        # difference with the dominating set.  A node's neighbors may\n+        # already be dominated (covered by an adjacent dom_set member)\n+        # without being in dom_set themselves.  See #8523.\n+        uncovered = len(neighborhood & uncovered_nodes)\n+        if uncovered == 0:\n+            return float(\"inf\")\n+        return G.nodes[v].get(weight, 1) / uncovered\n+\n+    # A set of all nodes not yet covered by the dominating set.\n+    uncovered_nodes = set(G)\n+    # A dict mapping each node to its closed neighborhood.\n     neighborhoods = {v: {v} | set(G[v]) for v in G}\n \n-    # Continue until all vertices are adjacent to some node in the\n+    # Continue until all nodes are adjacent to some node in the\n     # dominating set.\n-    while vertices:\n+    while uncovered_nodes:\n         # Find the most cost-effective node to add, along with its\n         # closed neighborhood.\n         dom_node, min_set = min(neighborhoods.items(), key=_cost)\n-        # Add the node to the dominating set and reduce the remaining\n-        # set of nodes to cover.\n+        # Add the node to the dominating set and reduce the\n+        # remaining set of nodes to cover.\n         dom_set.add(dom_node)\n         del neighborhoods[dom_node]\n-        vertices -= min_set\n+        uncovered_nodes -= min_set\n \n     return dom_set\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/approximation/dominating_set.py",
+      "qualname": "min_weighted_dominating_set",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_____ TestMinWeightDominatingSet.test_cost_accounts_for_already_dominated _____\nnetworkx\\algorithms\\approximation\\tests\\test_dominating_set.py:61: in test_cost_accounts_for_already_dominated\n    assert len(dom_set) == 2\nE   assert 5 == 2\nE    +  where 5 = len({0, 1, 2, 4, 5})\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/approximation/tests/test_dominating_set.py::TestMinWeightDominatingSet::test_cost_accounts_for_already_dominated - assert 5 == 2\n +  where 5 = len({0, 1, 2, 4, 5})\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.47,
+      "counts": {
+        "passed": 4,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_dominating_set.py::TestMinWeightDominatingSet::test_cost_accounts_for_already_dominated",
+          "outcome": "failed",
+          "message": "assert 5 == 2\n +  where 5 = len({0, 1, 2, 4, 5})"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_dominating_set.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a9c8113b85-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.39,
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_dominating_set.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a9c8113b85-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.24,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_dominating_set.py::TestMinWeightDominatingSet::test_cost_accounts_for_already_dominated",
+          "outcome": "failed",
+          "message": "assert 5 == 2\n +  where 5 = len({0, 1, 2, 4, 5})"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_dominating_set.py::TestMinWeightDominatingSet::test_cost_accounts_for_already_dominated"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\a9c8113b85-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:02:58",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "id": "networkx-2fbfa1447c",
+  "repo": "networkx",
+  "fix_commit": "2fbfa1447c2780e80d357df01e5c940186356a05",
+  "parent_commit": "7bae4cac876598a7f4a2b624f7948fea12ee785e",
+  "date": "2026-12-02",
+  "subject": "FIX: Validate chordality in chordal_graph_cliques (#9037)",
+  "source_files": [
+    "networkx/algorithms/chordal.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_chordal.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_chordal.py::TestMCS::test_chordal_find_cliques"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/chordal.py b/networkx/algorithms/chordal.py\nindex 4b091c03c..7a746f346 100644\n--- a/networkx/algorithms/chordal.py\n+++ b/networkx/algorithms/chordal.py\n@@ -235,7 +235,7 @@ def chordal_graph_cliques(G):\n             unnumbered.remove(v)\n             numbered.add(v)\n             new_clique_wanna_be = set(C.neighbors(v)) & numbered\n-            sg = C.subgraph(clique_wanna_be)\n+            sg = C.subgraph(new_clique_wanna_be)\n             if _is_complete_graph(sg):\n                 new_clique_wanna_be.add(v)\n                 if not new_clique_wanna_be >= clique_wanna_be:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/chordal.py",
+      "qualname": "chordal_graph_cliques",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n______________________ TestMCS.test_chordal_find_cliques ______________________\nnetworkx\\algorithms\\tests\\test_chordal.py:138: in test_chordal_find_cliques\n    with pytest.raises(nx.NetworkXError, match=\"Input graph is not chordal\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXError\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_chordal.py::TestMCS::test_chordal_find_cliques - Failed: DID NOT RAISE NetworkXError\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.01,
+      "counts": {
+        "passed": 21,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_chordal.py::TestMCS::test_chordal_find_cliques",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_chordal.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2fbfa1447c-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.79,
+      "counts": {
+        "passed": 22,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_chordal.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2fbfa1447c-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.23,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_chordal.py::TestMCS::test_chordal_find_cliques",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_chordal.py::TestMCS::test_chordal_find_cliques"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\2fbfa1447c-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:52:29",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

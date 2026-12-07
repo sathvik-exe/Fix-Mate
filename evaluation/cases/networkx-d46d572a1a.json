@@ -1,0 +1,192 @@
+{
+  "id": "networkx-d46d572a1a",
+  "repo": "networkx",
+  "fix_commit": "d46d572a1ad5b9dc266c66eaa036175369ae88d9",
+  "parent_commit": "d0ce2349367c7dff79d44dac9e160cafcbbc1a3c",
+  "date": "2026-01-18",
+  "subject": "Floyd warshall: raises error if negative cycle is found (#8440)",
+  "source_files": [
+    "networkx/algorithms/shortest_paths/dense.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/shortest_paths/tests/test_dense.py",
+    "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_predecessor_and_distance]",
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_tree]",
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_predecessor_and_distance]",
+    "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_tree]",
+    "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_negative_cycle",
+    "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_zero_cycle"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/shortest_paths/dense.py b/networkx/algorithms/shortest_paths/dense.py\nindex 90fed2fcd..cfa9183f2 100644\n--- a/networkx/algorithms/shortest_paths/dense.py\n+++ b/networkx/algorithms/shortest_paths/dense.py\n@@ -30,6 +30,8 @@ def _init_pred_dist(G, weight):\n             if cost is not None:  # for hidden edge, weight() returns None\n                 dist[u][v] = cost\n                 pred[u][v] = u\n+        if dist[u][u] < 0:  # negative self loop\n+            raise nx.NetworkXUnbounded(\"Negative cycle detected.\")\n         dist[u][u] = 0\n     return pred, dist\n \n@@ -87,6 +89,12 @@ def floyd_warshall_numpy(G, nodelist=None, weight=\"weight\"):\n     ------\n     NetworkXError\n         If nodelist is not a list of the nodes in G.\n+\n+    NetworkXUnbounded\n+        If the (di)graph contains a negative (di)cycle, the\n+        algorithm raises an exception to indicate the presence of the\n+        negative (di)cycle.  Note: any negative weight edge in an\n+        undirected graph is a negative cycle.\n     \"\"\"\n     import numpy as np\n \n@@ -103,10 +111,14 @@ def floyd_warshall_numpy(G, nodelist=None, weight=\"weight\"):\n         G, nodelist, multigraph_weight=min, weight=weight, nonedge=np.inf\n     )\n     n, m = A.shape\n+    if np.any(np.diag(A) < 0):\n+        raise nx.NetworkXUnbounded(\"Negative cycle detected.\")\n     np.fill_diagonal(A, 0)  # diagonal elements should be zero\n     for i in range(n):\n         # The second term has the same shape as A due to broadcasting\n         A = np.minimum(A, A[i, :][np.newaxis, :] + A[:, i][:, np.newaxis])\n+    if np.any(np.diag(A) < 0):\n+        raise nx.NetworkXUnbounded(\"Negative cycle detected.\")\n     return A\n \n \n@@ -148,6 +160,14 @@ def floyd_warshall_tree(G, weight=\"weight\"):\n         node to a dict keyed by target node to the distance value of the\n         shortest path between the source and target.\n \n+    Raises\n+    ------\n+    NetworkXUnbounded\n+        If the (di)graph contains a negative (di)cycle, the\n+        algorithm raises an exception to indicate the presence of the\n+        negative (di)cycle.  Note: any negative weight edge in an\n+        undirected graph is a negative cycle.\n+\n     Examples\n     --------\n     >>> G = nx.DiGraph()\n@@ -232,7 +252,7 @@ def floyd_warshall_tree(G, weight=\"weight\"):\n                 continue\n \n             # note: we skip v=w as relaxation would always fail\n-            v = dfs_dict[w]\n+            v = dfs_dict.get(w, None)\n             while v is not None:\n                 dist_uwv = dist_uw + dist_w[v]\n                 if dist_u[v] > dist_uwv:\n@@ -243,6 +263,8 @@ def floyd_warshall_tree(G, weight=\"weight\"):\n                 else:\n                     v = skip_dict.get(v, None)\n \n+    if any(dist[u][u] < 0 for u in G):\n+        raise nx.NetworkXUnbounded(\"Negative cycle detected.\")\n     return dict(pred), dict(dist)\n \n \n@@ -273,6 +295,14 @@ def floyd_warshall_predecessor_and_distance(G, weight=\"weight\"):\n        Dictionaries, keyed by source and target, of predecessors and distances\n        in the shortest path.\n \n+    Raises\n+    ------\n+    NetworkXUnbounded\n+       If the (di)graph contains a negative (di)cycle, the\n+       algorithm raises an exception to indicate the presence of the\n+       negative (di)cycle.  Note: any negative weight edge in an\n+       undirected graph is a negative cycle.\n+\n     Examples\n     --------\n     >>> G = nx.DiGraph()\n@@ -318,6 +348,8 @@ def floyd_warshall_predecessor_and_distance(G, weight=\"weight\"):\n                 if dist_u[v] > d:\n                     dist_u[v] = d\n                     pred[u][v] = pred[w][v]\n+    if any(dist[u][u] < 0 for u in G):\n+        raise nx.NetworkXUnbounded(\"Negative cycle detected.\")\n     return dict(pred), dict(dist)\n \n \n@@ -393,6 +425,14 @@ def floyd_warshall(G, weight=\"weight\"):\n        A dictionary,  keyed by source and target, of shortest paths distances\n        between nodes.\n \n+    Raises\n+    ------\n+    NetworkXUnbounded\n+       If the (di)graph contains a negative (di)cycle, the\n+       algorithm raises an exception to indicate the presence of the\n+       negative (di)cycle.  Note: any negative weight edge in an\n+       undirected graph is a negative cycle.\n+\n     Examples\n     --------\n     >>> from pprint import pprint\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "_init_pred_dist",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "floyd_warshall",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "floyd_warshall_numpy",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "floyd_warshall_predecessor_and_distance",
+      "kind": "function"
+    },
+    {
+      "path": "networkx/algorithms/shortest_paths/dense.py",
+      "qualname": "floyd_warshall_tree",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FFFFFF                                                                   [100%]\n================================== FAILURES ===================================\n___ TestFloyd.test_negative_cycle[floyd_warshall_predecessor_and_distance] ____\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:248: in test_negative_cycle\n    pytest.raises(nx.NetworkXUnbounded, floyd_fn, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n_____________ TestFloyd.test_negative_cycle[floyd_warshall_tree] ______________\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:248: in test_negative_cycle\n    pytest.raises(nx.NetworkXUnbounded, floyd_fn, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n_____ TestFloyd.test_zero_cycle[floyd_warshall_predecessor_and_distance] ______\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:279: in test_zero_cycle\n    pytest.raises(nx.NetworkXUnbounded, floyd_fn, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n_______________ TestFloyd.test_zero_cycle[floyd_warshall_tree] ________________\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense.py:279: in test_zero_cycle\n    pytest.raises(nx.NetworkXUnbounded, floyd_fn, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n_____________________________ test_negative_cycle _____________________________\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense_numpy.py:94: in test_negative_cycle\n    pytest.raises(nx.NetworkXUnbounded, nx.floyd_warshall_numpy, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n_______________________________ test_zero_cycle _______________________________\nnetworkx\\algorithms\\shortest_paths\\tests\\test_dense_numpy.py:126: in test_zero_cycle\n    pytest.raises(nx.NetworkXUnbounded, nx.floyd_warshall_numpy, G)\nE   Failed: DID NOT RAISE NetworkXUnbounded\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_predecessor_and_distance] - Failed: DID NOT RAISE NetworkXUnbounded\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_tree] - Failed: DID NOT RAISE NetworkXUnbounded\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_predecessor_and_distance] - Failed: DID NOT RAISE NetworkXUnbounded\nFAILED networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_tree] - Failed: DID NOT RAISE NetworkXUnbounded\nFAILED networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_negative_cycle - Failed: DID NOT RAISE NetworkXUnbounded\nFAILED networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_zero_cycle - Failed: DID NOT RAISE NetworkXUnbounded\n6 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 7.36,
+      "counts": {
+        "passed": 525,
+        "failed": 6,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_negative_cycle",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_zero_cycle",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py",
+        "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d46d572a1a-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 7.32,
+      "counts": {
+        "passed": 531,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py",
+        "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d46d572a1a-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.48,
+      "counts": {
+        "passed": 0,
+        "failed": 6,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_predecessor_and_distance]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_tree]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_negative_cycle",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        },
+        {
+          "nodeid": "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_zero_cycle",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXUnbounded"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_predecessor_and_distance]",
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_negative_cycle[floyd_warshall_tree]",
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_predecessor_and_distance]",
+        "networkx/algorithms/shortest_paths/tests/test_dense.py::TestFloyd::test_zero_cycle[floyd_warshall_tree]",
+        "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_negative_cycle",
+        "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py::test_zero_cycle"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\d46d572a1a-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:04:11",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

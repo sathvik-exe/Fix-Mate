@@ -1,0 +1,121 @@
+{
+  "id": "networkx-b3c9b00aaa",
+  "repo": "networkx",
+  "fix_commit": "b3c9b00aaab32ed74e5be79bf5960772d3e63467",
+  "parent_commit": "17448435f2cac33018ceabba4d5faabdae768f0f",
+  "date": "2026-03-21",
+  "subject": "Fix sparse heuristic not applied to diagonal blocks in stochastic_block_model (#8557)",
+  "source_files": [
+    "networkx/generators/community.py"
+  ],
+  "test_files": [
+    "networkx/generators/tests/test_community.py"
+  ],
+  "failing_tests": [
+    "networkx/generators/tests/test_community.py::test_sbm_sparse_applies_to_diagonal_blocks",
+    "networkx/generators/tests/test_community.py::test_stochastic_block_model"
+  ],
+  "gold_patch": "diff --git a/networkx/generators/community.py b/networkx/generators/community.py\nindex a7f2294c5..ab23b82fe 100644\n--- a/networkx/generators/community.py\n+++ b/networkx/generators/community.py\n@@ -552,14 +552,14 @@ def stochastic_block_model(\n     >>> H = nx.quotient_graph(g, g.graph[\"partition\"], relabel=True)\n     >>> for v in H.nodes(data=True):\n     ...     print(round(v[1][\"density\"], 3))\n-    0.245\n-    0.348\n-    0.405\n+    0.244\n+    0.354\n+    0.398\n     >>> for v in H.edges(data=True):\n     ...     print(round(1.0 * v[2][\"weight\"] / (sizes[v[0]] * sizes[v[1]]), 3))\n-    0.051\n-    0.022\n-    0.07\n+    0.047\n+    0.02\n+    0.071\n \n     See Also\n     --------\n@@ -635,9 +635,6 @@ def stochastic_block_model(\n                 edges = itertools.combinations(parts[i], 2)\n                 if selfloops:\n                     edges = itertools.chain(edges, zip(parts[i], parts[i]))\n-            for e in edges:\n-                if seed.random() < p[i][j]:\n-                    g.add_edge(*e)\n         else:\n             edges = itertools.product(parts[i], parts[j])\n         if sparse:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/generators/community.py",
+      "qualname": "stochastic_block_model",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_________________ test_sbm_sparse_applies_to_diagonal_blocks __________________\nnetworkx\\generators\\tests\\test_community.py:235: in test_sbm_sparse_applies_to_diagonal_blocks\n    assert G_sparse.edges() != G_dense.edges()\nE   assert EdgeView([(0,...7), (47, 49)]) != EdgeView([(0,...7), (47, 49)])\nE     \nE     Both sets are equal\n_________________________ test_stochastic_block_model _________________________\nnetworkx\\generators\\tests\\test_community.py:192: in test_stochastic_block_model\n    assert G.size() == 21842\nE   assert 22160 == 21842\nE    +  where 22160 = size()\nE    +    where size = <networkx.classes.graph.Graph object at 0x000001EE7F0EF750>.size\n=========================== short test summary info ===========================\nFAILED networkx/generators/tests/test_community.py::test_sbm_sparse_applies_to_diagonal_blocks - assert EdgeView([(0,...7), (47, 49)]) != EdgeView([(0,...7), (47, 49)])\n  \n  Both sets are equal\nFAILED networkx/generators/tests/test_community.py::test_stochastic_block_model - assert 22160 == 21842\n +  where 22160 = size()\n +    where size = <networkx.classes.graph.Graph object at 0x000001EE7F0EF750>.size\n2 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.73,
+      "counts": {
+        "passed": 21,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_community.py::test_stochastic_block_model",
+          "outcome": "failed",
+          "message": "assert 22160 == 21842\n +  where 22160 = size()\n +    where size = <networkx.classes.graph.Graph object at 0x000002CA9E22C950>.size"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_community.py::test_sbm_sparse_applies_to_diagonal_blocks",
+          "outcome": "failed",
+          "message": "assert EdgeView([(0,...7), (47, 49)]) != EdgeView([(0,...7), (47, 49)])\n  \n  Both sets are equal"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_community.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3c9b00aaa-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.17,
+      "counts": {
+        "passed": 23,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_community.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3c9b00aaa-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.35,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_community.py::test_sbm_sparse_applies_to_diagonal_blocks",
+          "outcome": "failed",
+          "message": "assert EdgeView([(0,...7), (47, 49)]) != EdgeView([(0,...7), (47, 49)])\n  \n  Both sets are equal"
+        },
+        {
+          "nodeid": "networkx/generators/tests/test_community.py::test_stochastic_block_model",
+          "outcome": "failed",
+          "message": "assert 22160 == 21842\n +  where 22160 = size()\n +    where size = <networkx.classes.graph.Graph object at 0x000001EE7F0EF750>.size"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_community.py::test_sbm_sparse_applies_to_diagonal_blocks",
+        "networkx/generators/tests/test_community.py::test_stochastic_block_model"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\b3c9b00aaa-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:02:43",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

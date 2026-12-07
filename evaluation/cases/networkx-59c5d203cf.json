@@ -1,0 +1,109 @@
+{
+  "id": "networkx-59c5d203cf",
+  "repo": "networkx",
+  "fix_commit": "59c5d203cf85982eeb8fff85517470ca37d04154",
+  "parent_commit": "eaefa5a1782b8e8710de94838b1a2ce892b8f438",
+  "date": "2025-12-23",
+  "subject": "fix: circular_ladder_graph edge cases for n < 2 (#8399)",
+  "source_files": [
+    "networkx/generators/classic.py"
+  ],
+  "test_files": [
+    "networkx/generators/tests/test_classic.py"
+  ],
+  "failing_tests": [
+    "networkx/generators/tests/test_classic.py::TestGeneratorClassic::test_circular_ladder_graph"
+  ],
+  "gold_patch": "diff --git a/networkx/generators/classic.py b/networkx/generators/classic.py\nindex c7522195b..f62851904 100644\n--- a/networkx/generators/classic.py\n+++ b/networkx/generators/classic.py\n@@ -373,7 +373,28 @@ def circular_ladder_graph(n, create_using=None):\n \n         >>> nx.draw(nx.circular_ladder_graph(5))\n \n+    Parameters\n+    ----------\n+    n : int\n+        The length of the ladder. Must be at least 2.\n+    create_using : NetworkX graph constructor, optional (default=nx.Graph)\n+        Graph type to create. If graph instance, then cleared before populated.\n+\n+    Returns\n+    -------\n+    G : Graph\n+        A circular ladder graph.\n+\n+    Raises\n+    ------\n+    ValueError\n+        If `n` is less than 2.\n+    NetworkXError\n+        If `create_using` is a directed graph.\n+\n     \"\"\"\n+    if n < 2:\n+        raise ValueError(\"n must be at least 2 for circular_ladder_graph\")\n     G = ladder_graph(n, create_using)\n     G.add_edge(0, n - 1)\n     G.add_edge(n, 2 * n - 1)\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/generators/classic.py",
+      "qualname": "circular_ladder_graph",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_______________ TestGeneratorClassic.test_circular_ladder_graph _______________\nnetworkx\\generators\\tests\\test_classic.py:193: in test_circular_ladder_graph\n    with pytest.raises(ValueError, match=\"n must be at least 2\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE ValueError\n=========================== short test summary info ===========================\nFAILED networkx/generators/tests/test_classic.py::TestGeneratorClassic::test_circular_ladder_graph - Failed: DID NOT RAISE ValueError\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.75,
+      "counts": {
+        "passed": 69,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_classic.py::TestGeneratorClassic::test_circular_ladder_graph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_classic.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\59c5d203cf-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.66,
+      "counts": {
+        "passed": 70,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_classic.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\59c5d203cf-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.2,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/generators/tests/test_classic.py::TestGeneratorClassic::test_circular_ladder_graph",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE ValueError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/generators/tests/test_classic.py::TestGeneratorClassic::test_circular_ladder_graph"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\59c5d203cf-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:05:28",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "id": "networkx-675034adb1",
+  "repo": "networkx",
+  "fix_commit": "675034adb14a790336121e4e0f9d8097b880ec41",
+  "parent_commit": "caa3b60b526afe51f0120d22b91df10f10972352",
+  "date": "2026-09-09",
+  "subject": "[BUG][PERF] Fix ISMAGS directed matching and monomorphism overhead (#8900)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/ismags.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_common.py",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[False]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[True]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[False]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[True]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-False]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-True]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-False]",
+    "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-True]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/ismags.py b/networkx/algorithms/isomorphism/ismags.py\nindex 87ea9cc60..58de225bb 100644\n--- a/networkx/algorithms/isomorphism/ismags.py\n+++ b/networkx/algorithms/isomorphism/ismags.py\n@@ -914,12 +914,12 @@ class ISMAGS:\n         return isom is not None\n \n     def is_monomorphic(self, symmetry=False):\n-        \"\"\"Returns True if the class input graphs are monomorphic, False otherwise.\n+        \"\"\"Returns True if ``graph`` contains a monomorphic copy of ``subgraph``.\n \n-        Monomorphic means there is a mapping of some nodes in ``graph`` to all\n-        nodes in ``subgraph`` that covers all nodes/edges in ``subgraph``.\n-        No induced subgraph structure is needed. For example, an edge between\n-        two nodes is monomorphic to any subgraph with two nodes.\n+        All nodes and edges in ``subgraph`` must be matched, respecting node/edge\n+        matching. Extra edges between matched nodes in ``graph`` are allowed.\n+        For example, a triangle contains a three-node path as a non-induced\n+        subgraph.\n \n         Note: `symmetry` is only used for testing. We only find 1 monomorphism\n         so there is no gain from looking for symmetries.\n@@ -978,11 +978,12 @@ class ISMAGS:\n     def monomorphisms_iter(self, symmetry=True):\n         \"\"\"Yields all monomorphisms from :attr:`graph` to :attr:`subgraph`\n \n-        A monomorphism is a mapping of nodes that only maintains connectivity\n-        and node/edge matchings in ``subgraph``. Edges in ``graph`` need not\n-        map to ``subgraph``. In other words, the mapping covers all edges in\n-        ``subgraph``, but is not a bijection (some nodes and edges are not mapped).\n-        Some people call this kind of subgraph a non-induced subgraph.\n+        Each mapping assigns distinct nodes in ``graph`` to all nodes in\n+        ``subgraph``, preserving the connectivity and node/edge matches required\n+        by ``subgraph``. Extra edges between matched nodes in ``graph`` are\n+        allowed, so the matched subgraph need not be induced. For multigraphs,\n+        ``graph`` must supply at least the required number of parallel edges\n+        and self-loops, subject to the edge-matching function.\n \n         Symmetric monomorphisms can be ignored for the symmetries of ``subgraph``.\n \n@@ -995,7 +996,20 @@ class ISMAGS:\n         Yields\n         ------\n         dict\n-            The monomorphism mappings in form: {graph_node: subgraph_node}.\n+            The monomorphism mappings in form: ``{graph_node: subgraph_node}``.\n+\n+        Examples\n+        --------\n+        A triangle contains a path as a non-induced subgraph. Accounting for\n+        the path's reflection symmetry halves the number of reported mappings.\n+\n+        >>> matcher = ISMAGS(nx.cycle_graph(3), nx.path_graph(3))\n+        >>> matcher.subgraph_is_isomorphic()\n+        False\n+        >>> len(list(matcher.monomorphisms_iter(symmetry=False)))\n+        6\n+        >>> len(list(matcher.monomorphisms_iter()))\n+        3\n         \"\"\"\n         return self._all_morphisms(symmetry, problem_type=\"MONO\")\n \n@@ -1069,7 +1083,6 @@ class ISMAGS:\n         subgraph_adj = subgraph._adj\n         graph = self.graph\n         graph_adj = graph._adj\n-        self_ge_partition = self._ge_partition\n         self_sge_colors = self._sge_colors\n         is_directed = subgraph.is_directed()\n \n@@ -1141,7 +1154,8 @@ class ISMAGS:\n                 # update the candidate_sets for unmapped sgn based on sgn mapped\n                 if not is_directed:\n                     sgn_nbrs = subgraph_adj[sgn]\n-                    not_gn_nbrs = frozenset(graph_adj.keys() - graph_adj[gn].keys())\n+                    if MONO_fits == operator.eq:\n+                        not_gn_nbrs = frozenset(graph_adj.keys() - graph_adj[gn].keys())\n                     for sgn2 in left_to_map:\n                         if sgn2 not in sgn_nbrs:\n                             # Do not change the original set. So do not use |= operator\n@@ -1163,9 +1177,12 @@ class ISMAGS:\n                 else:  # directed\n                     sgn_nbrs = subgraph_adj[sgn]\n                     sgn_preds = subgraph._pred[sgn]\n-                    not_gn_nbrs = frozenset(\n-                        graph_adj.keys() - graph_adj[gn].keys() - graph._pred[gn].keys()\n-                    )\n+                    if MONO_fits == operator.eq:\n+                        not_gn_nbrs = frozenset(\n+                            graph_adj.keys()\n+                            - graph_adj[gn].keys()\n+                            - graph._pred[gn].keys()\n+                        )\n                     for sgn2 in left_to_map:\n                         # edge color must match when sgn2 connected to sgn\n                         if sgn2 not in sgn_nbrs:\n@@ -1182,6 +1199,10 @@ class ISMAGS:\n                                     if self._ge_colors[n, gn] == sge_color\n                                     if MONO_fits(sgn_in, graph.number_of_edges(n, gn))\n                                 }\n+                                # Restrict predecessors as well as successors.\n+                                cand_sets[sgn2] = cand_sets[sgn2] | {\n+                                    frozenset(gn2_cands)\n+                                }\n                         else:\n                             if sgn2 not in sgn_preds:\n                                 sgn_out = subgraph.number_of_edges(sgn, sgn2)\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS._map_nodes",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS.is_monomorphic",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/ismags.py",
+      "qualname": "ISMAGS.monomorphisms_iter",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FFFFFFFF                                                                 [100%]\n================================== FAILURES ===================================\n_________ TestDiGraphISO.test_incoming_edge_monomorphism_color[False] _________\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:678: in test_incoming_edge_monomorphism_color\n    assert _matches_to_sets(mappings) == _matches_to_sets(\nE   assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\nE     \nE     Extra items in the left set:\nE     frozenset({(0, 1), (2, 0)})\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE           frozenset({\nE               (\nE                   0,\nE                   1,\nE               ),\nE               (\nE                   1,\nE     +             0,\nE     +         ),\nE     +     }),\nE     +     frozenset({\nE     +         (\nE     +             0,\nE     +             1,\nE     +         ),\nE     +         (\nE     +             2,\nE                   0,\nE               ),\nE           }),\nE           frozenset({\nE               (\nE                   1,\nE                   1,\nE               ),\nE               (\nE                   2,\nE                   0,\nE               ),\nE           }),\nE       }\n_________ TestDiGraphISO.test_incoming_edge_monomorphism_color[True] __________\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:678: in test_incoming_edge_monomorphism_color\n    assert _matches_to_sets(mappings) == _matches_to_sets(\nE   assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\nE     \nE     Extra items in the left set:\nE     frozenset({(0, 1), (2, 0)})\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       {\nE           frozenset({\nE               (\nE                   0,\nE                   1,\nE               ),\nE               (\nE                   1,\nE     +             0,\nE     +         ),\nE     +     }),\nE     +     frozenset({\nE     +         (\nE     +             0,\nE     +             1,\nE     +         ),\nE     +         (\nE     +             2,\nE                   0,\nE               ),\nE           }),\nE           frozenset({\nE               (\nE                   1,\nE                   1,\nE               ),\nE               (\nE                   2,\nE                   0,\nE               ),\nE           }),\nE       }\n_____ TestDiGraphISO.test_incoming_edge_monomorphism_multiplicity[False] ______\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:663: in test_incoming_edge_monomorphism_multiplicity\n    assert list(matcher.monomorphisms_iter(symmetry=symmetry)) == [{0: 0, 1: 1}]\nE   assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\nE     \nE     Left contains one more item: {2: 0, 0: 1}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE           {\nE               0: 0,\nE               1: 1,\nE           },\nE     +     {\nE     +         2: 0,\nE     +         0: 1,\nE     +     },\nE       ]\n______ TestDiGraphISO.test_incoming_edge_monomorphism_multiplicity[True] ______\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:663: in test_incoming_edge_monomorphism_multiplicity\n    assert list(matcher.monomorphisms_iter(symmetry=symmetry)) == [{0: 0, 1: 1}]\nE   assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\nE     \nE     Left contains one more item: {2: 0, 0: 1}\nE     \nE     Full diff: (-: missing in left side, +: extra in left side)\nE       [\nE           {\nE               0: 0,\nE               1: 1,\nE           },\nE     +     {\nE     +         2: 0,\nE     +         0: 1,\nE     +     },\nE       ]\n____ TestDiGraphISO.test_incoming_edge_subgraph_constraints[DiGraph-False] ____\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:651: in test_incoming_edge_subgraph_constraints\n    assert not matcher.subgraph_is_isomorphic(symmetry=symmetry)\nE   assert not True\nE    +  where True = subgraph_is_isomorphic(symmetry=False)\nE    +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518FA190>.subgraph_is_isomorphic\n____ TestDiGraphISO.test_incoming_edge_subgraph_constraints[DiGraph-True] _____\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:651: in test_incoming_edge_subgraph_constraints\n    assert not matcher.subgraph_is_isomorphic(symmetry=symmetry)\nE   assert not True\nE    +  where True = subgraph_is_isomorphic(symmetry=True)\nE    +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518AFAD0>.subgraph_is_isomorphic\n_ TestDiGraphISO.test_incoming_edge_subgraph_constraints[MultiDiGraph-False] __\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:651: in test_incoming_edge_subgraph_constraints\n    assert not matcher.subgraph_is_isomorphic(symmetry=symmetry)\nE   assert not True\nE    +  where True = subgraph_is_isomorphic(symmetry=False)\nE    +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DAAD0>.subgraph_is_isomorphic\n__ TestDiGraphISO.test_incoming_edge_subgraph_constraints[MultiDiGraph-True] __\nnetworkx\\algorithms\\isomorphism\\tests\\test_ismags.py:651: in test_incoming_edge_subgraph_constraints\n    assert not matcher.subgraph_is_isomorphic(symmetry=symmetry)\nE   assert not True\nE    +  where True = subgraph_is_isomorphic(symmetry=True)\nE    +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DB570>.subgraph_is_isomorphic\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[False] - assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n        frozenset({\n            (\n                0,\n                1,\n            ),\n            (\n                1,\n  +             0,\n  +         ),\n  +     }),\n  +     frozenset({\n  +         (\n  +             0,\n  +             1,\n  +         ),\n  +         (\n  +             2,\n                0,\n            ),\n        }),\n        frozenset({\n            (\n                1,\n                1,\n            ),\n            (\n                2,\n                0,\n            ),\n        }),\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[True] - assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    {\n        frozenset({\n            (\n                0,\n                1,\n            ),\n            (\n                1,\n  +             0,\n  +         ),\n  +     }),\n  +     frozenset({\n  +         (\n  +             0,\n  +             1,\n  +         ),\n  +         (\n  +             2,\n                0,\n            ),\n        }),\n        frozenset({\n            (\n                1,\n                1,\n            ),\n            (\n                2,\n                0,\n            ),\n        }),\n    }\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[False] - assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n            1: 1,\n        },\n  +     {\n  +         2: 0,\n  +         0: 1,\n  +     },\n    ]\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[True] - assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n            1: 1,\n        },\n  +     {\n  +         2: 0,\n  +         0: 1,\n  +     },\n    ]\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-False] - assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518FA190>.subgraph_is_isomorphic\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-True] - assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518AFAD0>.subgraph_is_isomorphic\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-False] - assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DAAD0>.subgraph_is_isomorphic\nFAILED networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-True] - assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DB570>.subgraph_is_isomorphic\n8 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 41.52,
+      "counts": {
+        "passed": 1296,
+        "failed": 8,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 740,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-True]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x00000221A5084D10>.subgraph_is_iso"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-False]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x00000221A5084DD0>.subgraph_is_is"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-True]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x00000221A5085010>.subgraph_is_iso"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-False]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x00000221A5085250>.subgraph_is_is"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[True]",
+          "outcome": "failed",
+          "message": "assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[False]",
+          "outcome": "failed",
+          "message": "assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[True]",
+          "outcome": "failed",
+          "message": "assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[False]",
+          "outcome": "failed",
+          "message": "assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\675034adb1-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 32.76,
+      "counts": {
+        "passed": 1304,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 740,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_common.py",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\675034adb1-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.35,
+      "counts": {
+        "passed": 0,
+        "failed": 8,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[False]",
+          "outcome": "failed",
+          "message": "assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[True]",
+          "outcome": "failed",
+          "message": "assert {frozenset({(... 1), (2, 0)})} == {frozenset({(... 1), (2, 0)})}\n  \n  Extra items in the left set:\n  frozenset({(0, 1), (2, 0)})\n  \n  Full diff: (-: missing in left side, +: extra in left side)"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[False]",
+          "outcome": "failed",
+          "message": "assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[True]",
+          "outcome": "failed",
+          "message": "assert [{0: 0, 1: 1}, {2: 0, 0: 1}] == [{0: 0, 1: 1}]\n  \n  Left contains one more item: {2: 0, 0: 1}\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    [\n        {\n            0: 0,\n"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-False]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518FA190>.subgraph_is_is"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-True]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518AFAD0>.subgraph_is_iso"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-False]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=False)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DAAD0>.subgraph_is_is"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-True]",
+          "outcome": "failed",
+          "message": "assert not True\n +  where True = subgraph_is_isomorphic(symmetry=True)\n +    where subgraph_is_isomorphic = <networkx.algorithms.isomorphism.ismags.ISMAGS object at 0x000002B7518DB570>.subgraph_is_iso"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[False]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_color[True]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[False]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_monomorphism_multiplicity[True]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-False]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[DiGraph-True]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-False]",
+        "networkx/algorithms/isomorphism/tests/test_ismags.py::TestDiGraphISO::test_incoming_edge_subgraph_constraints[MultiDiGraph-True]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\675034adb1-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:56:53",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

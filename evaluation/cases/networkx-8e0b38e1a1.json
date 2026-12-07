@@ -1,0 +1,109 @@
+{
+  "id": "networkx-8e0b38e1a1",
+  "repo": "networkx",
+  "fix_commit": "8e0b38e1a11335f07db13a13a6a5955eecf33408",
+  "parent_commit": "c279073cc33dab38777e701370210d0a7a98849a",
+  "date": "2026-08-30",
+  "subject": "BUG: Handle KeyErrors in directed not strongly-connected group_betweenness_centrality (#8882)",
+  "source_files": [
+    "networkx/algorithms/centrality/group.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/centrality/tests/test_group.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/centrality/group.py b/networkx/algorithms/centrality/group.py\nindex 7de6a33b4..c78bce048 100644\n--- a/networkx/algorithms/centrality/group.py\n+++ b/networkx/algorithms/centrality/group.py\n@@ -116,7 +116,7 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n     \"\"\"\n     GBC = []  # initialize betweenness\n     list_of_groups = True\n-    #  check weather C contains one or many groups\n+    # check whether C contains one or many groups\n     if any(el in G for el in C):\n         C = [C]\n         list_of_groups = False\n@@ -124,51 +124,55 @@ def group_betweenness_centrality(G, C, normalized=True, weight=None, endpoints=F\n     if set_v - G.nodes:  # element(s) of C not in G\n         raise nx.NodeNotFound(f\"The node(s) {set_v - G.nodes} are in C but not in G.\")\n \n-    # pre-processing\n+    # pre-process dict-of-dicts: path btwn(PB), short path counts(sigma), distances(D)\n     PB, sigma, D = _group_preprocessing(G, set_v, weight)\n \n-    # the algorithm for each group\n+    # Run the algorithm for each group\n     for group in C:\n         group = set(group)  # set of nodes in group\n-        # initialize the matrices of the sigma and the PB\n+        # initialize the matrices sigma_m and PB_m (path betweenness)\n         GBC_group = 0\n         sigma_m = deepcopy(sigma)\n         PB_m = deepcopy(PB)\n         for v in group:\n-            # store lookups and set\n+            # main point of this whole loop!\n+            GBC_group += PB_m[v][v]\n+\n+            # store lookups\n             Dv = D[v]\n             PB_v = PB_m[v]\n             sig_v = sigma_m[v]\n-            group_in_Dv = group & Dv.keys()\n \n-            GBC_group += PB_m[v][v]\n-            for x in group_in_Dv:\n-                # store lookups\n+            for x in group:\n+                # store lookups and set\n                 Dx = D[x]\n                 PB_x = PB_m[x]\n                 sig_x = sigma_m[x]\n                 sig_xv = sig_x[v]\n                 sig_vx = sig_v[x]\n+                x_in_Dv = x in Dv\n+                v_in_Dx = v in Dx\n \n-                # ensure y is in Dx otherwise v is not in path with x and y\n-                for y in group_in_Dv & Dx.keys():\n+                # ensure y is in Dx otherwise all 3 Orders will not occur\n+                for y in group & Dx.keys():\n                     # store lookups\n                     Dy = D[y]\n-                    sig_y = sigma_m[y]\n                     sig_xy = sig_x[y]\n                     sig_vy = sig_v[y]\n+                    v_in_Dy = v in Dy\n+                    y_in_Dv = y in Dv\n \n-                    # Order x-y-v\n-                    if Dx[v] == Dx[y] + Dy[v] and sig_xv:\n+                    # Order x-y-v  If v_in_Dy then v_in_Dx for sure.\n+                    if v_in_Dy and Dx[v] == Dx[y] + Dy[v] and sig_xv:\n                         if y != v:\n-                            PB_x[y] -= PB_x[v] * sig_xy * sig_y[v] / sig_xv\n-                    # Order v-x-y\n-                    if Dv[y] == Dv[x] + Dx[y] and sig_vy:\n+                            PB_x[y] -= PB_x[v] * sig_xy * sigma_m[y][v] / sig_xv\n+                    # Order v-x-y  If x_in_Dv then y_in_Dv for sure.\n+                    if x_in_Dv and Dv[y] == Dv[x] + Dx[y] and sig_vy:\n                         if x != v:\n                             # fraction of v->y paths that pass through x\n                             PB_x[y] -= PB_v[y] * sig_vx * sig_xy / sig_vy\n                     # order x-v-y\n-                    if Dx[y] == Dx[v] + Dv[y] and sig_xy:\n+                    if v_in_Dx and y_in_Dv and Dx[y] == Dx[v] + Dv[y] and sig_xy:\n                         sig_xvy = sig_xv * sig_vy\n                         PB_x[y] *= 1 - sig_xvy / sig_xy\n                         sig_x[y] -= sig_xvy\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/centrality/group.py",
+      "qualname": "group_betweenness_centrality",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n_ TestGroupBetweennessCentrality.test_group_betweenness_guard_against_keyerror _\nnetworkx\\algorithms\\centrality\\tests\\test_group.py:30: in test_group_betweenness_guard_against_keyerror\n    assert 2 == nx.group_betweenness_centrality(G, [2, 3, 4], normalized=False)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\utils\\decorators.py:785: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 24:3: in argmap_group_betweenness_centrality_21\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\centrality\\group.py:162: in group_betweenness_centrality\n    if Dx[v] == Dx[y] + Dy[v] and sig_xv:\n                        ^^^^^\nE   KeyError: 2\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror - KeyError: 2\n1 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.7,
+      "counts": {
+        "passed": 29,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror",
+          "outcome": "failed",
+          "message": "KeyError: 2"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\8e0b38e1a1-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.7,
+      "counts": {
+        "passed": 30,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\8e0b38e1a1-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 2.19,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror",
+          "outcome": "failed",
+          "message": "KeyError: 2"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/centrality/tests/test_group.py::TestGroupBetweennessCentrality::test_group_betweenness_guard_against_keyerror"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\8e0b38e1a1-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T18:57:11",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

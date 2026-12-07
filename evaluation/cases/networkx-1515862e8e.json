@@ -1,0 +1,121 @@
+{
+  "id": "networkx-1515862e8e",
+  "repo": "networkx",
+  "fix_commit": "1515862e8ed0aa9f1894f28b780ba19e81e9454b",
+  "parent_commit": "7b54439a75a69beffa79e47878c2a4aa598b1ebe",
+  "date": "2025-10-26",
+  "subject": "BUG: allow graphs with nonstandard node labels in FISTA (#8332)",
+  "source_files": [
+    "networkx/algorithms/approximation/density.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/approximation/tests/test_density.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels0]",
+    "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels1]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/approximation/density.py b/networkx/algorithms/approximation/density.py\nindex 858b81ed9..b722df22c 100644\n--- a/networkx/algorithms/approximation/density.py\n+++ b/networkx/algorithms/approximation/density.py\n@@ -92,8 +92,8 @@ def _fractional_peeling(G, b, x, node_to_idx, edge_to_idx):\n     remaining_nodes = set(G.nodes)\n \n     # Initialize heap with b values\n-    for idx in remaining_nodes:\n-        heap.insert(idx, b[idx])\n+    for idx, node in enumerate(G):\n+        heap.insert(node, b[idx])\n \n     num_edges = G.number_of_edges()\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/approximation/density.py",
+      "qualname": "_fractional_peeling",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n____________________________ test_gh_8271[labels0] ____________________________\nnetworkx\\algorithms\\approximation\\tests\\test_density.py:146: in test_gh_8271\n    assert approx.densest_subgraph(G, method=\"fista\") == (1, set(labels))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\utils\\decorators.py:784: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 26:5: in argmap_densest_subgraph_21\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:396: in densest_subgraph\n    return algo(G, iterations)\n           ^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:208: in _fista\n    return _fractional_peeling(G, b, x, node_to_idx, edge_to_idx)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:96: in _fractional_peeling\n    heap.insert(idx, b[idx])\n                     ^^^^^^\nE   IndexError: index 3 is out of bounds for axis 0 with size 3\n____________________________ test_gh_8271[labels1] ____________________________\nnetworkx\\algorithms\\approximation\\tests\\test_density.py:146: in test_gh_8271\n    assert approx.densest_subgraph(G, method=\"fista\") == (1, set(labels))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 26:5: in argmap_densest_subgraph_21\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:396: in densest_subgraph\n    return algo(G, iterations)\n           ^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:208: in _fista\n    return _fractional_peeling(G, b, x, node_to_idx, edge_to_idx)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\approximation\\density.py:96: in _fractional_peeling\n    heap.insert(idx, b[idx])\n                     ^^^^^^\nE   IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels0] - IndexError: index 3 is out of bounds for axis 0 with size 3\nFAILED networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels1] - IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices\n2 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.39,
+      "counts": {
+        "passed": 21,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels0]",
+          "outcome": "failed",
+          "message": "IndexError: index 3 is out of bounds for axis 0 with size 3"
+        },
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels1]",
+          "outcome": "failed",
+          "message": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_density.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1515862e8e-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.26,
+      "counts": {
+        "passed": 23,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_density.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1515862e8e-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.38,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels0]",
+          "outcome": "failed",
+          "message": "IndexError: index 3 is out of bounds for axis 0 with size 3"
+        },
+        {
+          "nodeid": "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels1]",
+          "outcome": "failed",
+          "message": "IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels0]",
+        "networkx/algorithms/approximation/tests/test_density.py::test_gh_8271[labels1]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\1515862e8e-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:05:50",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "networkx-7c35210a95",
+  "repo": "networkx",
+  "fix_commit": "7c35210a95bcea5bf25bd9bc5fbe052f588b6d90",
+  "parent_commit": "6c925bde0858c16d45e10d73271201697367c2ef",
+  "date": "2026-01-18",
+  "subject": "fix: add suggestions from #8021 and #8029 to `is_aperiodic` (#8148)",
+  "source_files": [
+    "networkx/algorithms/dag.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_dag.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[Graph]",
+    "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[MultiGraph]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/dag.py b/networkx/algorithms/dag.py\nindex 824a19e00..a07910894 100644\n--- a/networkx/algorithms/dag.py\n+++ b/networkx/algorithms/dag.py\n@@ -568,9 +568,10 @@ def all_topological_sorts(G):\n             break\n \n \n+@not_implemented_for(\"undirected\")\n @nx._dispatchable\n def is_aperiodic(G):\n-    \"\"\"Returns True if `G` is aperiodic.\n+    \"\"\"Determine whether a directed graph is aperiodic.\n \n     A strongly connected directed graph is aperiodic if there is no integer ``k > 1``\n     that divides the length of every cycle in the graph.\n@@ -585,22 +586,22 @@ def is_aperiodic(G):\n \n     Parameters\n     ----------\n-    G : NetworkX DiGraph\n-        A directed graph\n+    G : NetworkX graph\n+        A directed graph.\n \n     Returns\n     -------\n     bool\n-        True if the graph is aperiodic False otherwise\n+        Whether the graph is aperiodic.\n \n     Raises\n     ------\n+    NetworkXNotImplemented\n+        If `G` is not directed.\n     NetworkXError\n-        If `G` is not directed\n-    NetworkXError\n-        If `G` is not strongly connected\n+        If `G` is not strongly connected.\n     NetworkXPointlessConcept\n-        If `G` has no nodes\n+        If `G` has no nodes.\n \n     Examples\n     --------\n@@ -686,29 +687,26 @@ def is_aperiodic(G):\n        in Shier, D. R.; Wallenius, K. T., Applied Mathematical Modeling:\n        A Multidisciplinary Approach, CRC Press.\n     \"\"\"\n-    if not G.is_directed():\n-        raise nx.NetworkXError(\"is_aperiodic not defined for undirected graphs\")\n     if len(G) == 0:\n         raise nx.NetworkXPointlessConcept(\"Graph has no nodes.\")\n     if not nx.is_strongly_connected(G):\n         raise nx.NetworkXError(\"Graph is not strongly connected.\")\n-    s = arbitrary_element(G)\n+\n+    s = nx.utils.arbitrary_element(G)\n     levels = {s: 0}\n-    this_level = [s]\n     g = 0\n-    lev = 1\n-    while this_level:\n-        next_level = []\n-        for u in this_level:\n-            for v in G[u]:\n-                if v in levels:  # Non-Tree Edge\n-                    g = gcd(g, levels[u] - levels[v] + 1)\n-                else:  # Tree Edge\n-                    next_level.append(v)\n-                    levels[v] = lev\n-        this_level = next_level\n-        lev += 1\n-    return g == 1\n+    # There are 3 relevant possible edge types in `dfs_labeled_edges`:\n+    # \"forward\", \"reverse\", and \"nontree\".\n+    for u, v, d in nx.dfs_labeled_edges(G, s):\n+        if d == \"forward\":\n+            # \"forward\" edges indicate a new node.\n+            levels[v] = levels[u] + 1\n+        elif d == \"nontree\" and (g := gcd(g, levels[u] - levels[v] + 1)) == 1:\n+            # \"nontree\" edges indicate a previously explored node.\n+            # Check whether this affects the common factor of cycle lengths.\n+            return True\n+        # \"reverse\" edges indicate backtracking in DFS and can be ignored.\n+    return False\n \n \n @nx._dispatchable(preserve_all_attrs=True, returns_graph=True)\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/dag.py",
+      "qualname": "is_aperiodic",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "FF                                                                       [100%]\n================================== FAILURES ===================================\n_________________ test_is_aperiodic_undirected_raises[Graph] __________________\nnetworkx\\algorithms\\tests\\test_dag.py:679: in test_is_aperiodic_undirected_raises\n    nx.is_aperiodic(G)\nnetworkx\\utils\\decorators.py:784: in func\n    return argmap._lazy_compile(__wrapper)(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n<class 'networkx.utils.decorators.argmap'> compilation 24:3: in argmap_is_aperiodic_21\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\dag.py:690: in is_aperiodic\n    raise nx.NetworkXError(\"is_aperiodic not defined for undirected graphs\")\nE   networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs\n_______________ test_is_aperiodic_undirected_raises[MultiGraph] _______________\nnetworkx\\algorithms\\tests\\test_dag.py:679: in test_is_aperiodic_undirected_raises\n    nx.is_aperiodic(G)\n<class 'networkx.utils.decorators.argmap'> compilation 24:3: in argmap_is_aperiodic_21\n    ???\nnetworkx\\utils\\backends.py:551: in _call_if_no_backends_installed\n    return self.orig_func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnetworkx\\algorithms\\dag.py:690: in is_aperiodic\n    raise nx.NetworkXError(\"is_aperiodic not defined for undirected graphs\")\nE   networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[Graph] - networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs\nFAILED networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[MultiGraph] - networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs\n2 failed in Xs\n",
+  "traceback_mentions_gold": true,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.86,
+      "counts": {
+        "passed": 72,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[Graph]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[MultiGraph]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_dag.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7c35210a95-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.7,
+      "counts": {
+        "passed": 74,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_dag.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7c35210a95-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.41,
+      "counts": {
+        "passed": 0,
+        "failed": 2,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[Graph]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs"
+        },
+        {
+          "nodeid": "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[MultiGraph]",
+          "outcome": "failed",
+          "message": "networkx.exception.NetworkXError: is_aperiodic not defined for undirected graphs"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[Graph]",
+        "networkx/algorithms/tests/test_dag.py::test_is_aperiodic_undirected_raises[MultiGraph]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\7c35210a95-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:03:52",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

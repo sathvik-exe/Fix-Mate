@@ -1,0 +1,28 @@
+[project]
+name = "fixmate"
+version = "0.1.0"
+description = "FixMate AI: evidence-driven autonomous software repair agent (Infer-a-Thon, Track 2)."
+requires-python = ">=3.12"
+# Exact verified versions are pinned in requirements.txt.
+dependencies = [
+    "sie-sdk",
+    "python-dotenv",
+    "PyYAML",
+    "numpy",
+    "httpx",
+    "msgpack",
+    "msgpack-numpy",
+    "fastapi",
+    "uvicorn",
+    "streamlit",
+    "pydantic",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# Tests marked `live` call SIE for real and spend credits; they are skipped by default.
+addopts = "-ra -q -m 'not live'"
+markers = [
+    "live: calls the real SIE API and spends credits (run with: pytest -m live)",
+]

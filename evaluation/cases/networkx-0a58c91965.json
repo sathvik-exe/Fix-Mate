@@ -1,0 +1,109 @@
+{
+  "id": "networkx-0a58c91965",
+  "repo": "networkx",
+  "fix_commit": "0a58c919651de6b130391328776f84449c6fe784",
+  "parent_commit": "f02879d8bd86e7634c384d896e356d02611bcb26",
+  "date": "2025-03-24",
+  "subject": "Refactored the working of chordless_cycles to handle self loops (#7901)",
+  "source_files": [
+    "networkx/algorithms/cycles.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/tests/test_cycles.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/tests/test_cycles.py::TestCycleEnumeration::test_chordless_cycles_multigraph_self_loops"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/cycles.py b/networkx/algorithms/cycles.py\nindex 8fb11a15a..c9df0364c 100644\n--- a/networkx/algorithms/cycles.py\n+++ b/networkx/algorithms/cycles.py\n@@ -585,11 +585,13 @@ def chordless_cycles(G, length_bound=None):\n     # Nodes with loops cannot belong to longer cycles.  Let's delete them here.\n     # also, we implicitly reduce the multiplicity of edges down to 1 in the case\n     # of multiedges.\n+    loops = set(nx.nodes_with_selfloops(G))\n+    edges = ((u, v) for u in G if u not in loops for v in G._adj[u] if v not in loops)\n     if directed:\n-        F = nx.DiGraph((u, v) for u, Gu in G.adj.items() if u not in Gu for v in Gu)\n+        F = nx.DiGraph(edges)\n         B = F.to_undirected(as_view=False)\n     else:\n-        F = nx.Graph((u, v) for u, Gu in G.adj.items() if u not in Gu for v in Gu)\n+        F = nx.Graph(edges)\n         B = None\n \n     # If we're given a multigraph, we have a few cases to consider with parallel\n@@ -614,6 +616,8 @@ def chordless_cycles(G, length_bound=None):\n             B = F.copy()\n             visited = set()\n         for u, Gu in G.adj.items():\n+            if u in loops:\n+                continue\n             if directed:\n                 multiplicity = ((v, len(Guv)) for v, Guv in Gu.items())\n                 for v, m in multiplicity:\n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/cycles.py",
+      "qualname": "chordless_cycles",
+      "kind": "function"
+    }
+  ],
+  "failure_text": "F                                                                        [100%]\n================================== FAILURES ===================================\n______ TestCycleEnumeration.test_chordless_cycles_multigraph_self_loops _______\nnetworkx\\algorithms\\tests\\test_cycles.py:352: in test_chordless_cycles_multigraph_self_loops\n    self.check_cycle_algorithm(G, expected_cycles, chordless=True)\nnetworkx\\algorithms\\tests\\test_cycles.py:296: in check_cycle_algorithm\n    self.check_cycle(\nnetworkx\\algorithms\\tests\\test_cycles.py:262: in check_cycle\n    raise RuntimeError(f\"{source} cycle {original_c} is not chordless\")\nE   RuntimeError: computed cycle [2, 1] is not chordless\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/tests/test_cycles.py::TestCycleEnumeration::test_chordless_cycles_multigraph_self_loops - RuntimeError: computed cycle [2, 1] is not chordless\n1 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 6.12,
+      "counts": {
+        "passed": 58,
+        "failed": 1,
+        "error": 0,
+        "skipped": 4,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_cycles.py::TestCycleEnumeration::test_chordless_cycles_multigraph_self_loops",
+          "outcome": "failed",
+          "message": "RuntimeError: computed cycle [2, 1] is not chordless"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_cycles.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0a58c91965-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 6.12,
+      "counts": {
+        "passed": 59,
+        "failed": 0,
+        "error": 0,
+        "skipped": 4,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_cycles.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0a58c91965-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.4,
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/tests/test_cycles.py::TestCycleEnumeration::test_chordless_cycles_multigraph_self_loops",
+          "outcome": "failed",
+          "message": "RuntimeError: computed cycle [2, 1] is not chordless"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/tests/test_cycles.py::TestCycleEnumeration::test_chordless_cycles_multigraph_self_loops"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\0a58c91965-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:09:23",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "id": "networkx-e2140f7b00",
+  "repo": "networkx",
+  "fix_commit": "e2140f7b00431937b964c2d1b13e275e2fcc3715",
+  "parent_commit": "d2da3ef968d08c5f5e6f4e501c8d1cb557a0113d",
+  "date": "2025-05-17",
+  "subject": "Enforce correct graph types for graph matchers (#8043)",
+  "source_files": [
+    "networkx/algorithms/isomorphism/isomorphvf2.py"
+  ],
+  "test_files": [
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+  ],
+  "failing_tests": [
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G10]",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G11]",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G10]",
+    "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G11]"
+  ],
+  "gold_patch": "diff --git a/networkx/algorithms/isomorphism/isomorphvf2.py b/networkx/algorithms/isomorphism/isomorphvf2.py\nindex cb0c84fa8..587503a9d 100644\n--- a/networkx/algorithms/isomorphism/isomorphvf2.py\n+++ b/networkx/algorithms/isomorphism/isomorphvf2.py\n@@ -146,6 +146,8 @@ polynomial-time algorithm is known to exist).\n \n import sys\n \n+import networkx as nx\n+\n __all__ = [\"GraphMatcher\", \"DiGraphMatcher\"]\n \n \n@@ -172,6 +174,22 @@ class GraphMatcher:\n         >>> G2 = nx.path_graph(4)\n         >>> GM = isomorphism.GraphMatcher(G1, G2)\n         \"\"\"\n+        if G1.is_directed() != G2.is_directed():\n+            raise nx.NetworkXError(\"G1 and G2 must have the same directedness\")\n+\n+        is_directed_matcher = self._is_directed_matcher()\n+        if not is_directed_matcher and (G1.is_directed() or G2.is_directed()):\n+            raise nx.NetworkXError(\n+                \"(Multi-)GraphMatcher() not defined for directed graphs. \"\n+                \"Use (Multi-)DiGraphMatcher() instead.\"\n+            )\n+\n+        if is_directed_matcher and not (G1.is_directed() and G2.is_directed()):\n+            raise nx.NetworkXError(\n+                \"(Multi-)DiGraphMatcher() not defined for undirected graphs. \"\n+                \"Use (Multi-)GraphMatcher() instead.\"\n+            )\n+\n         self.G1 = G1\n         self.G2 = G2\n         self.G1_nodes = set(G1.nodes())\n@@ -191,6 +209,9 @@ class GraphMatcher:\n         # Initialize state\n         self.initialize()\n \n+    def _is_directed_matcher(self):\n+        return False\n+\n     def reset_recursion_limit(self):\n         \"\"\"Restores the recursion limit.\"\"\"\n         # TODO:\n@@ -620,6 +641,9 @@ class DiGraphMatcher(GraphMatcher):\n         \"\"\"\n         super().__init__(G1, G2)\n \n+    def _is_directed_matcher(self):\n+        return True\n+\n     def candidate_pairs_iter(self):\n         \"\"\"Iterator over candidate pairs of nodes in G1 and G2.\"\"\"\n \n",
+  "gold_symbols": [
+    {
+      "path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+      "qualname": "DiGraphMatcher.candidate_pairs_iter",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+      "qualname": "GraphMatcher.__init__",
+      "kind": "method"
+    },
+    {
+      "path": "networkx/algorithms/isomorphism/isomorphvf2.py",
+      "qualname": "GraphMatcher.reset_recursion_limit",
+      "kind": "method"
+    }
+  ],
+  "failure_text": "FFFF                                                                     [100%]\n================================== FAILURES ===================================\n________________________ test_matcher_raises[G20-G10] _________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:230: in test_matcher_raises\n    with pytest.raises(nx.NetworkXError, match=msg):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXError\n________________________ test_matcher_raises[G20-G11] _________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:230: in test_matcher_raises\n    with pytest.raises(nx.NetworkXError, match=msg):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXError\n________________________ test_matcher_raises[G21-G10] _________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:230: in test_matcher_raises\n    with pytest.raises(nx.NetworkXError, match=msg):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXError\n________________________ test_matcher_raises[G21-G11] _________________________\nnetworkx\\algorithms\\isomorphism\\tests\\test_isomorphvf2.py:230: in test_matcher_raises\n    with pytest.raises(nx.NetworkXError, match=msg):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   Failed: DID NOT RAISE NetworkXError\n=========================== short test summary info ===========================\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G10] - Failed: DID NOT RAISE NetworkXError\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G11] - Failed: DID NOT RAISE NetworkXError\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G10] - Failed: DID NOT RAISE NetworkXError\nFAILED networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G11] - Failed: DID NOT RAISE NetworkXError\n4 failed in Xs\n",
+  "traceback_mentions_gold": false,
+  "verification": {
+    "parent": {
+      "label": "parent",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 5.84,
+      "counts": {
+        "passed": 16,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G10]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G11]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G10]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G11]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e2140f7b00-parent\\test-runs\\01-parent.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "fix": {
+      "label": "fix",
+      "status": "passed",
+      "exit_code": 0,
+      "duration_s": 5.85,
+      "counts": {
+        "passed": 20,
+        "failed": 0,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e2140f7b00-fix\\test-runs\\01-fix.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "recheck": {
+      "label": "recheck",
+      "status": "failed",
+      "exit_code": 1,
+      "duration_s": 1.37,
+      "counts": {
+        "passed": 0,
+        "failed": 4,
+        "error": 0,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      "failures": [
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G10]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G11]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G10]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        },
+        {
+          "nodeid": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G11]",
+          "outcome": "failed",
+          "message": "Failed: DID NOT RAISE NetworkXError"
+        }
+      ],
+      "missing_modules": [],
+      "detail": "",
+      "targets": [
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G10]",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G20-G11]",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G10]",
+        "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py::test_matcher_raises[G21-G11]"
+      ],
+      "stdout_log": "D:\\coding\\Inferathon\\FixMate\\data\\mining\\e2140f7b00-recheck\\test-runs\\01-recheck.stdout.txt",
+      "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+    },
+    "verified_at": "2026-12-07T19:07:21",
+    "runner": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+  }
+}

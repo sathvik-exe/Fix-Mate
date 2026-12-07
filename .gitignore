@@ -1,0 +1,33 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Python caches and build output ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --- FixMate generated data: SIE cache, credit ledger, indexes, cloned repos,
+#     sandbox workspaces, run state, audit logs, evaluation output ---
+/data/
+
+# --- Streamlit local secrets ---
+.streamlit/secrets.toml
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+.idea/

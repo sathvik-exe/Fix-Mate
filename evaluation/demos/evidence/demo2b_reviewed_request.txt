@@ -1,0 +1,43 @@
+ID 88326056bfba
+The `DegreeSequenceRandomGraph` instance `DSRG` is created once outside the retry loop, causing its internal state to remain mutated after a failed `generate()` call. Moving the instantiation inside the loop ensures a fresh state for each attempt.
+{
+ "failing test": "networkx/generators/tests/test_degree_seq.py::test_random_degree_sequence_iterator",
+ "diagnosed location": "networkx/generators/degree_seq.py::random_degree_sequence_graph (lines 692-753)",
+ "diagnosed cause": "The function `random_degree_sequence_graph` creates a single `DegreeSequenceRandomGraph` instance `DSRG` before the retry loop. If the first `generate()` call fails (raises `NetworkXUnfeasible`), the internal state of `DSRG` (specifically `self.remaining_degree` and `self.graph`) is left in a modifi",
+ "diagnosis score": "0.73",
+ "regression set before the patch": "172 passed, 1 failing, files: networkx/generators/tests/test_degree_seq.py, networkx/generators/tests/test_random_graphs.py",
+ "isolation": "restricted-local (scrubbed env + timeout; no network or filesystem confinement)"
+}
+--- a/networkx/generators/degree_seq.py
++++ b/networkx/generators/degree_seq.py
+@@ -744,8 +744,8 @@
+     >>> sorted(d for n, d in G.degree())
+     [1, 2, 2, 3]
+     """
+-    DSRG = DegreeSequenceRandomGraph(sequence, seed)
+     for try_n in range(tries):
++        DSRG = DegreeSequenceRandomGraph(sequence, seed)
+         try:
+             return DSRG.generate()
+         except nx.NetworkXUnfeasible:
+
+===== UPSTREAM =====
+diff --git a/networkx/generators/degree_seq.py b/networkx/generators/degree_seq.py
+index a27dd22e8..d920f85de 100644
+--- a/networkx/generators/degree_seq.py
++++ b/networkx/generators/degree_seq.py
+@@ -757,10 +757,10 @@ class DegreeSequenceRandomGraph:
+     # class to generate random graphs with a given degree sequence
+     # use random_degree_sequence_graph()
+     def __init__(self, degree, rng):
+-        if not nx.is_graphical(degree):
+-            raise nx.NetworkXUnfeasible("degree sequence is not graphical")
+         self.rng = rng
+         self.degree = list(degree)
++        if not nx.is_graphical(self.degree):
++            raise nx.NetworkXUnfeasible("degree sequence is not graphical")
+         # node labels are integers 0,...,n-1
+         self.m = sum(self.degree) / 2.0  # number of edges
+         try:
+
+===== LOG =====

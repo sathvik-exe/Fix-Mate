@@ -1,0 +1,68 @@
+# FixMate non-secret settings. Secrets (API keys) live in .env, never here.
+# Model IDs below come from the official SIE docs/catalog. `python -m fixmate doctor`
+# checks them against GET /v1/models for your key; the catalog can list models that
+# SIE Serverless does not actually serve.
+
+paths:
+  data_dir: data            # SIE cache, credit ledger, indexes, workspaces, runs, audit logs
+
+repo:
+  qualification_min_python_lines: 50000   # Track 2: "a repository of 50,000+ lines"
+  index_test_files: false   # root causes live in source code; test files are not indexed
+  max_chunk_chars: 6000     # larger functions are split into parts
+  ignore_dirs: [.git, .hg, .svn, .venv, venv, env, .tox, .nox, .eggs, build, dist, node_modules, __pycache__, .mypy_cache, .pytest_cache, site-packages]
+
+retrieval:
+  candidates: 30            # dense candidates handed to the reranker
+  rerank_top: 8             # chunks kept after reranking
+  top_k: 8                  # chunks given to the LLM, same for every arm
+  context_chars: 10000      # code context budget for the LLM prompt (8192-token model window)
+  use_instruction: true     # pass an task instruction to the embedder / reranker
+
+llm:
+  max_output_tokens: 2400
+  temperature: 0
+  max_attempts: 3           # retries on transient provider errors
+
+diagnosis:
+  min_confidence: 0.55      # below this the agent asks the developer instead of patching
+  min_margin: 0.10          # required gap between the two best hypotheses
+
+# Test execution uses the RESTRICTED LOCAL RUNNER (Docker is not available here). It scrubs the
+# environment, fixes the working directory, enforces a timeout and kills the whole process tree,
+# but it does NOT block network access or confine file access. So test code only runs for
+# repositories listed in trusted_repos, and only after the patch was approved by a human.
+sandbox:
+  timeout_s: 300
+  max_output_chars: 20000
+  trusted_repos: [networkx]
+  profiles:
+    networkx:
+      noconftest: true      # networkx's conftest.py needs the package pip-installed; we do not install into the shared venv
+      # networkx sets `filterwarnings = error` and silences known warnings in that conftest. With the
+      # conftest skipped, replicate its UserWarning filters exactly, and ignore DeprecationWarning
+      # broadly (its DeprecationWarning filters match messages that start with newlines, which cannot
+      # be expressed on a command line). pytest.warns() checks are unaffected by these filters.
+      pytest_args: ["-W", "ignore:The hashes produced for :UserWarning", "-W", "ignore:Exited :UserWarning", "-W", "ignore::DeprecationWarning"]
+
+agent:
+  max_attempts: 2           # strict limit on diagnose -> patch -> verify cycles per run
+  max_regression_files: 8   # test files run as the regression set
+  guard_untrusted_text: true  # screen the bug report with the SIE guard model before the LLM sees it
+
+sie:
+  read_timeout_s: 150       # per-attempt read timeout; cold models can take a while
+  max_credits: 300000       # TOTAL project budget (credits ledgered in data/). 1 credit = $0.00001 -> $3
+  cache_enabled: true
+  batch_size: 64            # items per encode request (docs batch in chunks of 100)
+  expected_sdk_version: "0.11.6"
+  models:
+    embed: Qwen/Qwen3-Embedding-4B
+    embed_fallback: BAAI/bge-m3
+    rerank: Qwen/Qwen3-Reranker-4B
+    rerank_fallback: Qwen/Qwen3-Reranker-0.6B
+    extract: fastino/gliner2-large-v1
+    classify: MoritzLaurer/deberta-v3-large-zeroshot-v2.0
+    guard: Qwen/Qwen3Guard-Gen-4B              # measured: Safe on benign pytest output, Unsafe/Jailbreak on injection
+    guard_alt: ibm-granite/granite-guardian-3.0-2b  # measured: flags benign pytest output as harmful (5/5)
+    chat_fallback: Qwen/Qwen3.8-27B-FP8
