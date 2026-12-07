@@ -84,7 +84,10 @@ st.sidebar.markdown("## 🛠️ FixMate AI")
 st.sidebar.caption("Evidence-driven software repair agent")
 status = call(api.status)
 if status is None:
-    st.sidebar.error("API offline. Start it with:\n\n`uvicorn fixmate.api.main:app --host 127.0.0.1 --port 8000`")
+    st.sidebar.error(
+        f"API offline: cannot reach `{api.base_url}`.\n\nSet `FIXMATE_API_URL` (environment or Streamlit secrets), "
+        "or start a local API with:\n\n`uvicorn fixmate.api.main:app --host 127.0.0.1 --port 8000`"
+    )
     st.stop()
 llm = status["llm"]
 st.sidebar.markdown(

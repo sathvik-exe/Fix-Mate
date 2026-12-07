@@ -4,11 +4,41 @@ agent directly, so the frontend/backend boundary is a real network boundary."""
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
 
 import httpx
 
-DEFAULT_URL = "http://127.0.0.1:8000"
+DEFAULT_URL = "http://127.0.0.1:8000"  # local development
+PRODUCTION_URL = "https://fix-mate-cioh.onrender.com"  # deployed FastAPI backend
+# Streamlit Community Cloud checks the app's repository out under /mount/src.
+STREAMLIT_CLOUD_SRC = Path("/mount/src")
+
+
+def _secret_api_url() -> str | None:
+    """FIXMATE_API_URL from Streamlit secrets, if Streamlit and a secrets file are available."""
+    try:
+        import streamlit as st
+
+        value = st.secrets.get("FIXMATE_API_URL")
+    except Exception:  # no Streamlit runtime, or no secrets.toml: not configured
+        return None
+    return str(value) if value else None
+
+
+def resolve_api_url(explicit: str | None = None) -> str:
+    """The one place the API base URL is decided. Priority:
+
+    1. an explicit ``base_url`` argument,
+    2. the ``FIXMATE_API_URL`` environment variable,
+    3. ``FIXMATE_API_URL`` in Streamlit secrets (``.streamlit/secrets.toml`` or the Cloud secrets panel),
+    4. the production backend when running on Streamlit Community Cloud,
+    5. ``http://127.0.0.1:8000`` for local development.
+    """
+    url = explicit or os.environ.get("FIXMATE_API_URL") or _secret_api_url()
+    if not url:
+        url = PRODUCTION_URL if STREAMLIT_CLOUD_SRC.is_dir() else DEFAULT_URL
+    return url.strip().rstrip("/")
 
 
 class ApiError(Exception):
@@ -20,7 +50,7 @@ class ApiError(Exception):
 
 class FixMateApi:
     def __init__(self, base_url: str | None = None, *, http: httpx.Client | None = None, timeout_s: float = 600) -> None:
-        self.base_url = (base_url or os.environ.get("FIXMATE_API_URL") or DEFAULT_URL).rstrip("/")
+        self.base_url = resolve_api_url(base_url)
         self._http = http or httpx.Client(base_url=self.base_url, timeout=timeout_s)
 
     def _call(self, method: str, path: str, **kwargs: Any) -> Any:
